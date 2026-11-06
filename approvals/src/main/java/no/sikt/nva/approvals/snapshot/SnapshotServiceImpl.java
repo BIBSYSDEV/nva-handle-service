@@ -23,9 +23,11 @@ import org.slf4j.LoggerFactory;
 
 public class SnapshotServiceImpl implements SnapshotService {
 
+  private static final Logger LOGGER = LoggerFactory.getLogger(SnapshotServiceImpl.class);
   private static final String SOURCE_NOT_FOUND_MESSAGE =
       "Source of approval {} was not found, storing a snapshot without content";
-  private static final Logger LOGGER = LoggerFactory.getLogger(SnapshotServiceImpl.class);
+  private static final String SKIPPED_MESSAGE =
+      "Skipped snapshot of approval {}: approval not found or source is no longer {}";
   private static final int FIRST_ATTEMPT = 1;
   private static final int MAX_ATTEMPTS = 3;
 
@@ -56,6 +58,10 @@ public class SnapshotServiceImpl implements SnapshotService {
     for (var attempt = FIRST_ATTEMPT; attempt <= MAX_ATTEMPTS; attempt++) {
       var state = findStateOfCurrentSource(createSnapshotRequest);
       if (state.isEmpty()) {
+        LOGGER.info(
+            SKIPPED_MESSAGE,
+            createSnapshotRequest.approvalIdentifier(),
+            createSnapshotRequest.source());
         return;
       }
       var content = fetchContent(createSnapshotRequest);
