@@ -4,48 +4,59 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomSourceChange;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static no.sikt.nva.approvals.utils.TestUtils.randomTimestamp;
+import static no.unit.nva.testutils.RandomDataGenerator.randomInteger;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
+import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import no.sikt.nva.approvals.domain.ApprovalModifiedException;
 import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
-import no.sikt.nva.approvals.persistence.ApprovalRepository;
 import no.sikt.nva.approvals.persistence.ChangeRepository;
+import no.sikt.nva.approvals.persistence.LatestSnapshotRepository;
+import no.sikt.nva.approvals.persistence.SnapshotLock;
 import no.sikt.nva.approvals.source.SourceClient;
 import no.sikt.nva.approvals.source.SourceClientException;
 import no.sikt.nva.approvals.source.SourceResponse;
+import no.unit.nva.identifiers.SortableIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class SnapshotServiceImplTest {
 
-  private ApprovalRepository approvalRepository;
+  private static final int MAX_ATTEMPTS = 3;
+
+  private LatestSnapshotRepository latestSnapshotRepository;
   private ChangeRepository changeRepository;
   private SourceClient sourceClient;
   private SnapshotService snapshotService;
 
   @BeforeEach
   void setUp() {
-    approvalRepository = mock(ApprovalRepository.class);
+    latestSnapshotRepository = mock(LatestSnapshotRepository.class);
     changeRepository = mock(ChangeRepository.class);
     sourceClient = mock(SourceClient.class);
-    snapshotService = new SnapshotServiceImpl(approvalRepository, changeRepository, sourceClient);
+    snapshotService =
+        new SnapshotServiceImpl(latestSnapshotRepository, changeRepository, sourceClient);
   }
 
   @Test
   void shouldSaveSnapshotWithContentOfSourceFetchedForCustomer() throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     var sourceResponse = new SourceResponse(randomString(), randomString());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.of(sourceResponse));
@@ -60,7 +71,7 @@ class SnapshotServiceImplTest {
   @Test
   void shouldNotSaveSnapshotWhenContentHashIsUnchangedSinceLatestSnapshot()
       throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     var content = FetchedContent.create(randomString(), randomString());
     var latestSnapshot = SourceSnapshot.create(sourceChange, content, randomTimestamp());
     var sourceResponse = new SourceResponse(randomString(), content.body());
@@ -71,13 +82,13 @@ class SnapshotServiceImplTest {
 
     snapshotService.createSnapshot(sourceChange);
 
-    verifyNoInteractions(approvalRepository);
+    verifyNoSnapshotSaved();
   }
 
   @Test
   void shouldSaveSnapshotWhenContentHashHasChangedSinceLatestSnapshot()
       throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     var sourceResponse = new SourceResponse(randomString(), randomString());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.of(sourceResponse));
@@ -93,7 +104,7 @@ class SnapshotServiceImplTest {
 
   @Test
   void shouldSaveSnapshotWithoutContentWhenSourceIsNotFound() throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.empty());
 
@@ -108,7 +119,7 @@ class SnapshotServiceImplTest {
   @Test
   void shouldSaveSnapshotWithoutContentWhenSourceOfFetchedSnapshotIsNotFound()
       throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     var content = FetchedContent.create(randomString(), randomString());
     givenLatestSnapshotIsNotFoundAgain(sourceChange, content);
 
@@ -120,7 +131,7 @@ class SnapshotServiceImplTest {
   @Test
   void shouldSaveSnapshotWithoutContentWhenStoredSnapshotHasNoContentHash()
       throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     var content = new FetchedContent(randomString(), randomString(), null);
     givenLatestSnapshotIsNotFoundAgain(sourceChange, content);
 
@@ -132,7 +143,7 @@ class SnapshotServiceImplTest {
   @Test
   void shouldNotSaveSnapshotWhenSourceIsStillNotFoundSinceLatestSnapshot()
       throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     var latestSnapshot =
         SourceSnapshot.create(sourceChange, new NotFoundContent(), randomTimestamp());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
@@ -142,7 +153,7 @@ class SnapshotServiceImplTest {
 
     snapshotService.createSnapshot(sourceChange);
 
-    verifyNoInteractions(approvalRepository);
+    verifyNoSnapshotSaved();
   }
 
   private void givenLatestSnapshotIsNotFoundAgain(
@@ -158,7 +169,7 @@ class SnapshotServiceImplTest {
   @Test
   void shouldSaveSnapshotWhenSourceChangedSinceLatestSnapshotWithoutContent()
       throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.empty());
     when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
@@ -171,18 +182,134 @@ class SnapshotServiceImplTest {
 
   @Test
   void shouldNotSaveSnapshotWhenSourceCannotBeFetched() throws SourceClientException {
-    var sourceChange = randomSourceChange();
+    var sourceChange = sourceChangeOfCurrentSource();
     when(sourceClient.fetchSource(any(), any()))
         .thenThrow(new SourceClientException(randomString()));
 
     assertThrows(SourceClientException.class, () -> snapshotService.createSnapshot(sourceChange));
 
-    verify(approvalRepository, never()).save(any(SourceSnapshot.class));
+    verifyNoSnapshotSaved();
+  }
+
+  @Test
+  void shouldNotSaveSnapshotWhenSourceIsNoLongerTheSourceOfApproval() throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    when(latestSnapshotRepository.findSnapshotLock(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.of(new SnapshotLock(randomUri(), null, null)));
+
+    snapshotService.createSnapshot(sourceChange);
+
+    verifyNoSnapshotSaved();
+    verifyNoInteractions(sourceClient);
+  }
+
+  @Test
+  void shouldNotSaveSnapshotWhenApprovalIsNotFound() throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    when(latestSnapshotRepository.findSnapshotLock(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.empty());
+
+    snapshotService.createSnapshot(sourceChange);
+
+    verifyNoSnapshotSaved();
+    verifyNoInteractions(sourceClient);
+  }
+
+  @Test
+  void shouldSaveSnapshotWithLockReadFromApproval() throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    var lock = new SnapshotLock(sourceChange.source(), SortableIdentifier.next(), randomVersion());
+    when(latestSnapshotRepository.findSnapshotLock(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.of(lock));
+    sourceReturnsRandomContent(sourceChange);
+
+    snapshotService.createSnapshot(sourceChange);
+
+    verify(latestSnapshotRepository).saveAsLatestSnapshot(any(SourceSnapshot.class), eq(lock));
+  }
+
+  @Test
+  void shouldFetchSourceAgainAndSkipSnapshotWhenSameContentWasSavedWhileRetrying()
+      throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    var staleResponse = new SourceResponse(randomString(), randomString());
+    var newerResponse = new SourceResponse(randomString(), randomString());
+    var newerContent = FetchedContent.create(newerResponse.contentType(), newerResponse.body());
+    var firstLock = new SnapshotLock(sourceChange.source(), null, null);
+    var secondLock = new SnapshotLock(sourceChange.source(), null, randomVersion());
+    when(latestSnapshotRepository.findSnapshotLock(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.of(firstLock), Optional.of(secondLock));
+    when(sourceClient.fetchSource(any(), any()))
+        .thenReturn(Optional.of(staleResponse), Optional.of(newerResponse));
+    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+        .thenReturn(
+            Optional.empty(),
+            Optional.of(SourceSnapshot.create(sourceChange, newerContent, randomTimestamp())));
+    doThrow(new ApprovalModifiedException(sourceChange.approvalIdentifier()))
+        .when(latestSnapshotRepository)
+        .saveAsLatestSnapshot(any(), eq(firstLock));
+
+    snapshotService.createSnapshot(sourceChange);
+
+    verify(sourceClient, times(2)).fetchSource(any(), any());
+    verify(latestSnapshotRepository, never()).saveAsLatestSnapshot(any(), eq(secondLock));
+  }
+
+  @Test
+  void shouldStopRetryingWhenSourceIsReplacedWhileSavingSnapshot() throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    when(latestSnapshotRepository.findSnapshotLock(sourceChange.approvalIdentifier()))
+        .thenReturn(
+            Optional.of(new SnapshotLock(sourceChange.source(), null, null)),
+            Optional.of(new SnapshotLock(randomUri(), null, null)));
+    sourceReturnsRandomContent(sourceChange);
+    doThrow(new ApprovalModifiedException(sourceChange.approvalIdentifier()))
+        .when(latestSnapshotRepository)
+        .saveAsLatestSnapshot(any(), any());
+
+    snapshotService.createSnapshot(sourceChange);
+
+    verify(latestSnapshotRepository, times(1)).saveAsLatestSnapshot(any(), any());
+  }
+
+  @Test
+  void shouldThrowWhenApprovalIsModifiedOnEveryAttempt() throws SourceClientException {
+    var sourceChange = sourceChangeOfCurrentSource();
+    sourceReturnsRandomContent(sourceChange);
+    doThrow(new ApprovalModifiedException(sourceChange.approvalIdentifier()))
+        .when(latestSnapshotRepository)
+        .saveAsLatestSnapshot(any(), any());
+
+    assertThrows(
+        ApprovalModifiedException.class, () -> snapshotService.createSnapshot(sourceChange));
+
+    verify(latestSnapshotRepository, times(MAX_ATTEMPTS)).saveAsLatestSnapshot(any(), any());
+  }
+
+  private CreateSnapshotRequest sourceChangeOfCurrentSource() {
+    var sourceChange = randomSourceChange();
+    when(latestSnapshotRepository.findSnapshotLock(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.of(new SnapshotLock(sourceChange.source(), null, null)));
+    return sourceChange;
+  }
+
+  private void sourceReturnsRandomContent(CreateSnapshotRequest sourceChange)
+      throws SourceClientException {
+    when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
+        .thenReturn(Optional.of(new SourceResponse(randomString(), randomString())));
+  }
+
+  private static Long randomVersion() {
+    return randomInteger().longValue();
+  }
+
+  private void verifyNoSnapshotSaved() {
+    verify(latestSnapshotRepository, never()).saveAsLatestSnapshot(any(), any());
   }
 
   private SourceSnapshot savedSnapshot() {
     var captor = ArgumentCaptor.forClass(SourceSnapshot.class);
-    verify(approvalRepository).save(captor.capture());
+    verify(latestSnapshotRepository).saveAsLatestSnapshot(captor.capture(), any());
     return captor.getValue();
   }
 }
