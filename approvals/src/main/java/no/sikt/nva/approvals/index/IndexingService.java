@@ -146,6 +146,7 @@ public class IndexingService {
   private static boolean isFallbackViewOfMappedSource(
       StoredSourceView stored, SourceSnapshot snapshot) {
     return stored.view() instanceof BasicSourceView
+        && stored.viewVersion() <= CURRENT_VIEW_VERSION
         && !isMissingContent(snapshot)
         && SourceDocument.parse(snapshot.content().body())
             .flatMap(SourceMappings::find)

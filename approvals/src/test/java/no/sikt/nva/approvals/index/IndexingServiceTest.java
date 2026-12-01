@@ -148,6 +148,18 @@ class IndexingServiceTest {
   }
 
   @Test
+  void shouldNotRebuildFallbackViewWithNewerVersionEvenWhenSourceNowHasMapping() throws Exception {
+    var snapshot = givenSnapshotWithIndexDocument(MAPPED_CONTENT);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(
+            Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION + 1, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifyNoInteractions(sourceViewGenerator);
+  }
+
+  @Test
   void shouldNotRebuildFallbackViewWhileSourceHasNoMapping() throws Exception {
     var snapshot = givenSnapshotWithIndexDocument(UNMAPPED_CONTENT);
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
