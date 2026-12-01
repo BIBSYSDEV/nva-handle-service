@@ -65,7 +65,6 @@ class FramedSourceTest {
 
   @Test
   void shouldThrowIllegalArgumentExceptionWhenJsonIsNotFramedSource() {
-    assertThrows(
-        IllegalArgumentException.class, () -> FramedSource.fromJson(randomString()));
+    assertThrows(IllegalArgumentException.class, () -> FramedSource.fromJson(randomString()));
   }
 }

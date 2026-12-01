@@ -7,8 +7,7 @@ import java.net.URI;
 import java.util.Set;
 import no.unit.nva.commons.json.JsonUtils;
 
-public record FramedSource(
-    String title, Set<Investigator> persons, Set<TrialSite> organizations) {
+public record FramedSource(String title, Set<Investigator> persons, Set<TrialSite> organizations) {
 
   private static final String PARSING_INDEX_DOCUMENT_MESSAGE =
       "Failed to parse FramedSource from json";
