@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.index;
 import static no.sikt.nva.approvals.index.FramedSource.fromJson;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
+import static no.sikt.nva.approvals.index.SourceFramer.isNotJsonObject;
 import static nva.commons.core.attempt.Try.attempt;
 
 import java.util.Set;
@@ -16,6 +17,8 @@ public class IndexDocumentGenerator {
 
   private static final String EMPTY_SNAPSHOT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE = "Framing failed for approval %s";
+  private static final String NOT_JSON_OBJECT_MESSAGE =
+      "Snapshot content of approval %s is not a JSON object";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
       "No source mapping for approval {}, indexing approval data only";
   private static final FramedSource UNMAPPED_SOURCE = new FramedSource(null, Set.of(), Set.of());
@@ -27,6 +30,10 @@ public class IndexDocumentGenerator {
       throws IndexDocumentGeneratorException {
     if (isMissingContent(snapshot)) {
       throw new IndexDocumentGeneratorException(EMPTY_SNAPSHOT_MESSAGE);
+    }
+    if (isNotJsonObject(snapshot.content().body())) {
+      throw new IndexDocumentGeneratorException(
+          NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier()));
     }
     var mapping = SourceMappings.find(snapshot.content().body());
     if (mapping.isPresent()) {

@@ -74,15 +74,20 @@ class IndexDocumentGeneratorTest {
   }
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
+  @ValueSource(strings = {"not json", "[]", "\"text\""})
+  void shouldThrowIndexDocumentGeneratorExceptionWhenContentIsNotJsonObject(String body) {
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    assertThrows(
+        IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
+  }
+
+  @Test
+  void shouldIndexApprovalDataWhenSourceHasNoMapping() throws IndexDocumentGeneratorException {
+    var body =
         """
         {"@context": "https://example.org/context.json", "title": "Unmapped"}\
-        """,
-        "not json"
-      })
-  void shouldIndexApprovalDataWhenSourceHasNoMapping(String body)
-      throws IndexDocumentGeneratorException {
+        """;
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = generator.generate(snapshot, approval);
