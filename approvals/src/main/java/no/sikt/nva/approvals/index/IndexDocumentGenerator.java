@@ -54,7 +54,7 @@ public class IndexDocumentGenerator {
     return attempt(() -> frame(document, mapping, mapping.indexFrame()))
         .map(IndexDocumentGenerator::requireFramedContent)
         .map(framed -> fromJson(framed.toString()))
-        .map(framedSource -> IndexDocument.create(framedSource, approval))
+        .map(indexFraming -> IndexDocument.create(indexFraming, approval))
         .orElseThrow(failure -> framingException(snapshot, failure));
   }
 
