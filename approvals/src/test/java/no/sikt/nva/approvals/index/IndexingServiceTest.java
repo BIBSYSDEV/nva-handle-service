@@ -283,7 +283,7 @@ class IndexingServiceTest {
   void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsUnchanged()
       throws Exception {
     var logRecorder = LogRecorder.forClass(IndexingService.class);
-    var snapshot = givenSnapshotWithIndexDocument();
+    var snapshot = givenSnapshotWithIndexDocument(UNMAPPED_CONTENT);
     when(sourceViewGenerator.generate(snapshot)).thenReturn(fallbackView());
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
         .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
