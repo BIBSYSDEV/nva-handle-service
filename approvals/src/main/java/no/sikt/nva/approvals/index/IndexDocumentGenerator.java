@@ -38,7 +38,7 @@ public class IndexDocumentGenerator {
     if (mapping.isPresent()) {
       return framedIndexDocument(snapshot, mapping.get(), approval);
     }
-    LOGGER.info(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
+    LOGGER.warn(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
     return IndexDocument.create(unmappedSource(snapshot.content().body()), approval);
   }
 
