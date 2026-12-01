@@ -20,7 +20,7 @@ class SchemaOrgReaderTest {
          "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
         """,
         """
-        {"@context": "http://schema.org/", "@type": "MedicalTrial",
+        {"@context": "https://schema.org/", "@type": "MedicalTrial",
          "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
         """,
         """
@@ -41,6 +41,12 @@ class SchemaOrgReaderTest {
         """,
         """
         {"name": "No context"}\
+        """,
+        """
+        {"@context": "http://schema.org/", "name": "Plain http schema.org"}\
+        """,
+        """
+        {"@context": {"@vocab": "http://schema.org/"}, "name": "Plain http schema.org"}\
         """,
         """
         {"@context": "https://schema.org", "identifier": {"@type": "PropertyValue"}}\

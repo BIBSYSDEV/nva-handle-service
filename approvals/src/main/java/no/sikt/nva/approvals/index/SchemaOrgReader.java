@@ -13,7 +13,6 @@ import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
 import java.io.StringReader;
 import java.net.URI;
-import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import nva.commons.core.StringUtils;
@@ -21,8 +20,7 @@ import nva.commons.core.ioutils.IoUtils;
 
 final class SchemaOrgReader {
 
-  private static final List<String> SCHEMA_ORG_NAMESPACES =
-      List.of("https://schema.org/", "http://schema.org/");
+  private static final String SCHEMA_ORG_NAMESPACE = "https://schema.org/";
   private static final String NAME_PROPERTY = "name";
   private static final String IDENTIFIER_PROPERTY = "identifier";
   private static final String VALUE_KEYWORD = "@value";
@@ -72,8 +70,7 @@ final class SchemaOrgReader {
   }
 
   private static Stream<String> valuesOf(JsonObject node, String property) {
-    return SCHEMA_ORG_NAMESPACES.stream()
-        .map(namespace -> namespace + property)
+    return Stream.of(SCHEMA_ORG_NAMESPACE + property)
         .filter(node::containsKey)
         .flatMap(iri -> node.getJsonArray(iri).stream())
         .filter(value -> value.getValueType() == JsonValue.ValueType.OBJECT)
@@ -92,6 +89,6 @@ final class SchemaOrgReader {
 
   private static boolean isSchemaOrg(URI context) {
     var withSlash = context.toString().endsWith("/") ? context.toString() : context + "/";
-    return SCHEMA_ORG_NAMESPACES.contains(withSlash);
+    return SCHEMA_ORG_NAMESPACE.equals(withSlash);
   }
 }
