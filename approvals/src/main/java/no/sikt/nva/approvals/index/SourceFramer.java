@@ -5,6 +5,8 @@ import com.apicatalog.jsonld.JsonLdError;
 import com.apicatalog.jsonld.document.Document;
 import com.apicatalog.jsonld.document.JsonDocument;
 import jakarta.json.JsonObject;
+import jakarta.json.JsonValue;
+import java.util.Map.Entry;
 import java.util.Optional;
 import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
@@ -30,10 +32,14 @@ final class SourceFramer {
 
   static boolean isEmpty(JsonObject framed) {
     return framed.entrySet().stream()
-        .allMatch(
-            property ->
-                CONTEXT_KEYWORD.equals(property.getKey())
-                    || GRAPH_KEYWORD.equals(property.getKey())
-                        && property.getValue().asJsonArray().isEmpty());
+        .allMatch(property -> isContext(property) || isEmptyGraph(property));
+  }
+
+  private static boolean isContext(Entry<String, JsonValue> property) {
+    return CONTEXT_KEYWORD.equals(property.getKey());
+  }
+
+  private static boolean isEmptyGraph(Entry<String, JsonValue> property) {
+    return GRAPH_KEYWORD.equals(property.getKey()) && property.getValue().asJsonArray().isEmpty();
   }
 }
