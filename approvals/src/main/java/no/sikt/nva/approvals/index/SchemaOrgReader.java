@@ -19,12 +19,18 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import nva.commons.core.StringUtils;
 import nva.commons.core.ioutils.IoUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 final class SchemaOrgReader {
 
   private static final List<String> SCHEMA_ORG_NAMESPACES_BY_PREFERENCE =
       List.of("https://schema.org/", "http://schema.org/");
-  private static final String PUBLISHED_CONTEXT_PATH = "docs/jsonldcontext.json";
+  private static final List<String> PUBLISHED_CONTEXT_PATHS =
+      List.of("docs/jsonldcontext.json", "docs/jsonldcontext.jsonld");
+  private static final String EXPANSION_FAILED_MESSAGE =
+      "Source is not read as schema.org, its JSON-LD could not be expanded: {}";
+  private static final Logger LOGGER = LoggerFactory.getLogger(SchemaOrgReader.class);
   private static final String NAME_PROPERTY = "name";
   private static final String IDENTIFIER_PROPERTY = "identifier";
   private static final String VALUE_KEYWORD = "@value";
@@ -65,7 +71,8 @@ final class SchemaOrgReader {
                 JsonLd.expand(JsonDocument.of(IoUtils.stringToStream(body)))
                     .loader((context, _) -> loadSchemaOrgContext(context))
                     .get())
-        .toOptional();
+        .toOptional(
+            failure -> LOGGER.debug(EXPANSION_FAILED_MESSAGE, failure.getException().getMessage()));
   }
 
   private static Stream<JsonObject> nodes(JsonArray expanded) {
@@ -105,6 +112,7 @@ final class SchemaOrgReader {
         .anyMatch(
             namespace ->
                 namespace.equals(withSlash)
-                    || (namespace + PUBLISHED_CONTEXT_PATH).equals(context.toString()));
+                    || PUBLISHED_CONTEXT_PATHS.stream()
+                        .anyMatch(path -> (namespace + path).equals(context.toString())));
   }
 }

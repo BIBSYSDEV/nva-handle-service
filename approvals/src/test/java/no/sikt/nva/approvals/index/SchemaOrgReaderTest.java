@@ -44,6 +44,10 @@ class SchemaOrgReaderTest {
         """
         {"@context": "http://schema.org/docs/jsonldcontext.json", "@type": "MedicalTrial",
          "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
+        """,
+        """
+        {"@context": "https://schema.org/docs/jsonldcontext.jsonld", "@type": "MedicalTrial",
+         "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
         """
       })
   void shouldReadNameAndIdentifierOfSchemaOrgSource(String body) {
@@ -84,6 +88,10 @@ class SchemaOrgReaderTest {
         """,
         """
         {"name": "No context"}\
+        """,
+        """
+        {"@context": ["https://schema.org", "https://example.org/extra.json"],
+         "name": "Schema.org mixed with an unknown context"}\
         """,
         """
         {"@context": "https://schema.org", "identifier": {"@type": "PropertyValue"}}\
