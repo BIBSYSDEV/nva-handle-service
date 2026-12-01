@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.net.URI;
 import java.util.Set;
-import no.sikt.nva.approvals.index.FramedSource.Organization;
-import no.sikt.nva.approvals.index.FramedSource.Person;
+import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
+import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import nva.commons.core.paths.UriWrapper;
@@ -225,7 +225,7 @@ class IndexDocumentTest {
         new FramedSource(
             randomString(),
             Set.of(investigator(randomString())),
-            Set.of(new Organization(null, randomString())));
+            Set.of(new SourceOrganization(null, randomString())));
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
 
@@ -237,16 +237,16 @@ class IndexDocumentTest {
         randomString(), Set.of(investigator(randomString())), Set.of(trialSite(randomString())));
   }
 
-  private static Person investigator(String personIdentifier) {
-    return new Person(cristinUri(PERSON, personIdentifier), randomString(), randomString());
+  private static SourcePerson investigator(String personIdentifier) {
+    return new SourcePerson(cristinUri(PERSON, personIdentifier), randomString(), randomString());
   }
 
-  private static Organization trialSite(String organizationIdentifier) {
+  private static SourceOrganization trialSite(String organizationIdentifier) {
     return trialSite(organizationIdentifier, randomString());
   }
 
-  private static Organization trialSite(String organizationIdentifier, String name) {
-    return new Organization(cristinUri(ORGANIZATION, organizationIdentifier), name);
+  private static SourceOrganization trialSite(String organizationIdentifier, String name) {
+    return new SourceOrganization(cristinUri(ORGANIZATION, organizationIdentifier), name);
   }
 
   private static URI cristinUri(String resource, String identifier) {

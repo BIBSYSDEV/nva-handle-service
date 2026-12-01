@@ -9,6 +9,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.Approval;
+import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
+import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
 import no.sikt.nva.approvals.utils.OrganizationIdentifier;
 import no.sikt.nva.approvals.utils.PersonIdentifier;
 
@@ -81,7 +83,7 @@ public record IndexDocument(
         .collect(Collectors.toSet());
   }
 
-  private static Organization toOrganization(FramedSource.Organization organization) {
+  private static Organization toOrganization(SourceOrganization organization) {
     return Optional.ofNullable(organization.id())
         .map(OrganizationIdentifier::fromUri)
         .map(OrganizationIdentifier::value)
@@ -93,7 +95,7 @@ public record IndexDocument(
     return source.persons().stream().map(IndexDocument::toPerson).collect(Collectors.toSet());
   }
 
-  private static Person toPerson(FramedSource.Person person) {
+  private static Person toPerson(SourcePerson person) {
     return Optional.ofNullable(person.id())
         .map(PersonIdentifier::fromUri)
         .map(PersonIdentifier::value)

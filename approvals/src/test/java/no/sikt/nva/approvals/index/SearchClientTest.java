@@ -18,6 +18,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
+import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
+import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import no.sikt.nva.approvals.index.IndexDocument.Organization;
 import no.sikt.nva.approvals.index.IndexDocument.Person;
@@ -441,8 +443,8 @@ class SearchClientTest {
     var trial =
         new FramedSource(
             randomString(),
-            Set.of(new FramedSource.Person(cristinUri("person"), firstName, SHARED_LAST_NAME)),
-            Set.of(new FramedSource.Organization(cristinUri("organization"), randomString())));
+            Set.of(new SourcePerson(cristinUri("person"), firstName, SHARED_LAST_NAME)),
+            Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
     return IndexDocument.create(trial, randomApproval(randomHandle()));
   }
 
@@ -516,8 +518,8 @@ class SearchClientTest {
   private static FramedSource randomTrial() {
     return new FramedSource(
         randomString(),
-        Set.of(new FramedSource.Person(cristinUri("person"), randomString(), randomString())),
-        Set.of(new FramedSource.Organization(cristinUri("organization"), randomString())));
+        Set.of(new SourcePerson(cristinUri("person"), randomString(), randomString())),
+        Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
   }
 
   private static URI cristinUri(String resource) {

@@ -5,6 +5,7 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -62,6 +63,20 @@ class IndexDocumentGeneratorTest {
     assertThat(
         indexDocument.persons().stream().map(IndexDocument.Person::id).toList(),
         hasItems(FIRST_INVESTIGATOR_ID, SECOND_INVESTIGATOR_ID));
+  }
+
+  @Test
+  void shouldGenerateIndexDocumentWithCristinIdAndDepartmentOfTrialSitesAsOrganizations()
+      throws IndexDocumentGeneratorException {
+    var snapshot = randomSourceSnapshotWithContent(clinicalTrialContent());
+
+    var indexDocument = generator.generate(snapshot, approval);
+
+    assertThat(
+        indexDocument.organizations(),
+        containsInAnyOrder(
+            new IndexDocument.Organization("1972.0.0.0", "Akershus University Hospital"),
+            new IndexDocument.Organization("1104.0.0.0", "Oslo University Hospital")));
   }
 
   @Test
