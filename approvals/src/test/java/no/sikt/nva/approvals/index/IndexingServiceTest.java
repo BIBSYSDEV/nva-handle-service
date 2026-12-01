@@ -268,6 +268,18 @@ class IndexingServiceTest {
   }
 
   @Test
+  void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenMappedViewIsSaved() throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(snapshot)).thenReturn(clinicalTrialView());
+    when(sourceViewRepository.save(any())).thenReturn(true);
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), not(containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN)));
+  }
+
+  @Test
   void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsUnchanged()
       throws Exception {
     var logRecorder = LogRecorder.forClass(IndexingService.class);
