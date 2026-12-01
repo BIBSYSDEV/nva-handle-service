@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class FallbackSourceReaderTest {
@@ -58,5 +59,28 @@ class FallbackSourceReaderTest {
       })
   void shouldNotReadTitleWithoutTopLevelTitleProperty(String body) {
     assertTrue(FallbackSourceReader.title(body).isEmpty());
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "{\"identifier\": \"2023-510166-27-01\"}|2023-510166-27-01",
+        "{\"identifier\": 12345}|12345"
+      })
+  void shouldReadTextOrNumberIdentifier(String body, String expectedIdentifier) {
+    assertEquals(Optional.of(expectedIdentifier), FallbackSourceReader.identifier(body));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"title\": \"No identifier\"}",
+        "{\"identifier\": \" \"}",
+        "{\"identifier\": {\"value\": \"Nested identifier\"}}",
+        "{\"identifier\": [\"First identifier\"]}"
+      })
+  void shouldNotReadMissingBlankOrStructuredIdentifier(String body) {
+    assertTrue(FallbackSourceReader.identifier(body).isEmpty());
   }
 }

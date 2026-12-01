@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import no.unit.nva.commons.json.JsonUtils;
 import nva.commons.core.StringUtils;
 
@@ -36,19 +37,26 @@ final class FallbackSourceReader {
   }
 
   static Optional<String> identifier(String body) {
-    return topLevelTextProperties(body).stream()
+    return topLevelProperties(body)
         .filter(property -> IDENTIFIER_PROPERTY.equals(property.getKey()))
         .map(Entry::getValue)
+        .filter(value -> value.isTextual() || value.isNumber())
+        .map(JsonNode::asText)
+        .filter(StringUtils::isNotBlank)
         .findFirst();
   }
 
   private static List<Entry<String, String>> topLevelTextProperties(String body) {
-    return attempt(() -> JsonUtils.dtoObjectMapper.readTree(body)).toOptional().stream()
-        .filter(JsonNode::isObject)
-        .flatMap(json -> json.properties().stream())
+    return topLevelProperties(body)
         .filter(property -> property.getValue().isTextual())
         .filter(property -> StringUtils.isNotBlank(property.getValue().textValue()))
         .map(property -> Map.entry(property.getKey(), property.getValue().textValue()))
         .toList();
+  }
+
+  private static Stream<Entry<String, JsonNode>> topLevelProperties(String body) {
+    return attempt(() -> JsonUtils.dtoObjectMapper.readTree(body)).toOptional().stream()
+        .filter(JsonNode::isObject)
+        .flatMap(json -> json.properties().stream());
   }
 }
