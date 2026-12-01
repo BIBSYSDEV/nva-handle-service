@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
@@ -252,11 +253,26 @@ class SourceViewGeneratorTest {
   }
 
   @Test
-  void shouldThrowWhenSnapshotContentIsNotJson() {
+  void shouldCreateBasicViewWithFallbackIdentifierAndTitleWhenSourceHasNoMapping()
+      throws SourceViewGeneratorException {
+    var body =
+        """
+        {"@context": "https://example.org/context.json", "identifier": "Unmapped identifier",
+         "publicTitle": "Unmapped title"}\
+        """;
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    assertEquals(
+        new BasicSourceView("Unmapped identifier", "Unmapped title"), generator.generate(snapshot));
+  }
+
+  @Test
+  void shouldCreateBasicViewWithoutTitleWhenSnapshotContentIsNotJson()
+      throws SourceViewGeneratorException {
     var snapshot =
         randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, randomString()));
 
-    assertThrows(SourceViewGeneratorException.class, () -> generator.generate(snapshot));
+    assertEquals(new BasicSourceView(null, null), generator.generate(snapshot));
   }
 
   @Test

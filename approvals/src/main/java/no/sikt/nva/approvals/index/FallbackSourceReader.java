@@ -16,6 +16,7 @@ final class FallbackSourceReader {
   private static final String TITLE_PROPERTY = "title";
   private static final String TITLE_SUFFIX = "Title";
   private static final String NAME_PROPERTY = "name";
+  private static final String IDENTIFIER_PROPERTY = "identifier";
   private static final List<Predicate<String>> TITLE_PROPERTIES_BY_PRIORITY =
       List.of(
           TITLE_PROPERTY::equals,
@@ -30,6 +31,13 @@ final class FallbackSourceReader {
         .flatMap(
             isTitleProperty ->
                 textProperties.stream().filter(property -> isTitleProperty.test(property.getKey())))
+        .map(Entry::getValue)
+        .findFirst();
+  }
+
+  static Optional<String> identifier(String body) {
+    return topLevelTextProperties(body).stream()
+        .filter(property -> IDENTIFIER_PROPERTY.equals(property.getKey()))
         .map(Entry::getValue)
         .findFirst();
   }

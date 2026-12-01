@@ -6,6 +6,7 @@ import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static nva.commons.apigateway.ApiGatewayHandler.ALLOWED_ORIGIN_ENV;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Organization;
@@ -135,6 +137,23 @@ class FetchApprovalViewHandlerTest {
             request(storedView.approvalIdentifier(), Map.of(HttpHeaders.IF_NONE_MATCH, entityTag)));
 
     assertEquals(HTTP_NOT_MODIFIED, response.getStatusCode());
+  }
+
+  @Test
+  void shouldReturnFallbackViewWithIdentifierAndTitleOnly() throws IOException {
+    var view = new BasicSourceView(randomString(), randomString());
+    var storedView =
+        new StoredSourceView(
+            UUID.randomUUID(), SortableIdentifier.next(), VIEW_VERSION, view, SAVED, SAVED);
+    when(sourceViewService.fetchStoredView(storedView.approvalIdentifier()))
+        .thenReturn(Optional.of(storedView));
+
+    var body = bodyOf(send(request(storedView.approvalIdentifier(), Map.of())));
+
+    assertEquals("BasicSourceView", body.get("type").asText());
+    assertEquals(view.identifier(), body.get("identifier").asText());
+    assertEquals(view.title(), body.get("title").asText());
+    assertFalse(body.has("trialSites"));
   }
 
   @Test

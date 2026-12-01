@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.index;
 import static java.util.Objects.isNull;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toSet;
+import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static no.sikt.nva.approvals.index.SourceViewGenerator.CURRENT_VIEW_VERSION;
 import static nva.commons.core.attempt.Try.attempt;
 
@@ -12,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
 import no.sikt.nva.approvals.domain.StoredSourceView;
@@ -137,7 +139,15 @@ public class IndexingService {
 
   private static boolean isOutdatedViewOfSameSnapshot(
       StoredSourceView stored, SourceSnapshot snapshot) {
-    return stored.snapshotIdentifier().equals(snapshot.identifier()) && isOutdatedView(stored);
+    return stored.snapshotIdentifier().equals(snapshot.identifier())
+        && (isOutdatedView(stored) || isFallbackViewOfMappedSource(stored, snapshot));
+  }
+
+  private static boolean isFallbackViewOfMappedSource(
+      StoredSourceView stored, SourceSnapshot snapshot) {
+    return stored.view() instanceof BasicSourceView
+        && !isMissingContent(snapshot)
+        && SourceMappings.find(snapshot.content().body()).isPresent();
   }
 
   private static boolean isOutdatedView(StoredSourceView stored) {

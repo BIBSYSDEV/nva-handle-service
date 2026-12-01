@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.Map.Entry;
 import java.util.function.Function;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.unit.nva.commons.json.JsonUtils;
@@ -26,7 +27,6 @@ public class SourceViewGenerator {
   private static final String EMPTY_CONTENT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE =
       "Could not create source view for approval %s";
-  private static final String NO_SOURCE_MAPPING_MESSAGE = "No source mapping for approval %s";
   private static final String STATUSES_FIELD = "statuses";
   private static final String REGION_FIELD = "region";
   private static final String STATUS_FIELD = "status";
@@ -47,13 +47,18 @@ public class SourceViewGenerator {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
     }
     var body = snapshot.content().body();
-    var mapping =
-        SourceMappings.find(body)
-            .orElseThrow(
-                () ->
-                    new SourceViewGeneratorException(
-                        NO_SOURCE_MAPPING_MESSAGE.formatted(snapshot.approvalIdentifier())));
-    return attempt(() -> frame(body, mapping, mapping.viewFrame()))
+    var mapping = SourceMappings.find(body);
+    if (mapping.isPresent()) {
+      return framedView(snapshot, mapping.get());
+    }
+    return new BasicSourceView(
+        FallbackSourceReader.identifier(body).orElse(null),
+        FallbackSourceReader.title(body).orElse(null));
+  }
+
+  private static SourceView framedView(SourceSnapshot snapshot, SourceMapping mapping)
+      throws SourceViewGeneratorException {
+    return attempt(() -> frame(snapshot.content().body(), mapping, mapping.viewFrame()))
         .map(framed -> (ObjectNode) JsonUtils.dtoObjectMapper.readTree(framed.toString()))
         .map(SourceViewGenerator::withStatusesAsList)
         .map(SourceViewGenerator::withAgentIdentifiers)
