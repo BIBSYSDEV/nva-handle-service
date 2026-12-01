@@ -1,0 +1,93 @@
+package no.sikt.nva.approvals.index;
+
+import static nva.commons.core.attempt.Try.attempt;
+
+import com.apicatalog.jsonld.JsonLd;
+import com.apicatalog.jsonld.JsonLdError;
+import com.apicatalog.jsonld.JsonLdErrorCode;
+import com.apicatalog.jsonld.document.Document;
+import com.apicatalog.jsonld.document.JsonDocument;
+import jakarta.json.JsonArray;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonString;
+import jakarta.json.JsonValue;
+import java.io.StringReader;
+import java.net.URI;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+import nva.commons.core.StringUtils;
+import nva.commons.core.ioutils.IoUtils;
+
+final class SchemaOrgReader {
+
+  private static final Set<String> SCHEMA_ORG_NAMESPACES =
+      Set.of("http://schema.org/", "https://schema.org/");
+  private static final String NAME_PROPERTY = "name";
+  private static final String IDENTIFIER_PROPERTY = "identifier";
+  private static final String VALUE_KEYWORD = "@value";
+  private static final String NOT_SCHEMA_ORG_MESSAGE = "Only the schema.org context is loaded: %s";
+  private static final Document SCHEMA_ORG_CONTEXT =
+      attempt(
+              () ->
+                  JsonDocument.of(
+                      new StringReader("{\"@context\": {\"@vocab\": \"https://schema.org/\"}}")))
+          .orElseThrow();
+
+  private SchemaOrgReader() {}
+
+  static Optional<String> name(String body) {
+    return firstValueOf(body, NAME_PROPERTY);
+  }
+
+  static Optional<String> identifier(String body) {
+    return firstValueOf(body, IDENTIFIER_PROPERTY);
+  }
+
+  private static Optional<String> firstValueOf(String body, String property) {
+    return expand(body).stream()
+        .flatMap(SchemaOrgReader::nodes)
+        .flatMap(node -> valuesOf(node, property))
+        .filter(StringUtils::isNotBlank)
+        .findFirst();
+  }
+
+  private static Optional<JsonArray> expand(String body) {
+    return attempt(
+            () ->
+                JsonLd.expand(JsonDocument.of(IoUtils.stringToStream(body)))
+                    .loader((context, _) -> loadSchemaOrgContext(context))
+                    .get())
+        .toOptional();
+  }
+
+  private static Stream<JsonObject> nodes(JsonArray expanded) {
+    return expanded.stream()
+        .filter(value -> value.getValueType() == JsonValue.ValueType.OBJECT)
+        .map(JsonValue::asJsonObject);
+  }
+
+  private static Stream<String> valuesOf(JsonObject node, String property) {
+    return SCHEMA_ORG_NAMESPACES.stream()
+        .map(namespace -> namespace + property)
+        .filter(node::containsKey)
+        .flatMap(iri -> node.getJsonArray(iri).stream())
+        .filter(value -> value.getValueType() == JsonValue.ValueType.OBJECT)
+        .map(JsonValue::asJsonObject)
+        .filter(value -> value.get(VALUE_KEYWORD) instanceof JsonString)
+        .map(value -> value.getString(VALUE_KEYWORD));
+  }
+
+  private static Document loadSchemaOrgContext(URI context) throws JsonLdError {
+    if (isSchemaOrg(context)) {
+      return SCHEMA_ORG_CONTEXT;
+    }
+    throw new JsonLdError(
+        JsonLdErrorCode.LOADING_DOCUMENT_FAILED, NOT_SCHEMA_ORG_MESSAGE.formatted(context));
+  }
+
+  private static boolean isSchemaOrg(URI context) {
+    var withSlash = context.toString().endsWith("/") ? context.toString() : context + "/";
+    return SCHEMA_ORG_NAMESPACES.contains(withSlash);
+  }
+}

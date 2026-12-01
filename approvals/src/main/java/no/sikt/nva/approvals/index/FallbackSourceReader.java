@@ -27,6 +27,14 @@ final class FallbackSourceReader {
   private FallbackSourceReader() {}
 
   static Optional<String> title(String body) {
+    return SchemaOrgReader.name(body).or(() -> titleByPropertyName(body));
+  }
+
+  static Optional<String> identifier(String body) {
+    return SchemaOrgReader.identifier(body).or(() -> identifierByPropertyName(body));
+  }
+
+  private static Optional<String> titleByPropertyName(String body) {
     var textProperties = topLevelTextProperties(body);
     return TITLE_PROPERTIES_BY_PRIORITY.stream()
         .flatMap(
@@ -36,7 +44,7 @@ final class FallbackSourceReader {
         .findFirst();
   }
 
-  static Optional<String> identifier(String body) {
+  private static Optional<String> identifierByPropertyName(String body) {
     return topLevelProperties(body)
         .filter(property -> IDENTIFIER_PROPERTY.equals(property.getKey()))
         .map(Entry::getValue)
