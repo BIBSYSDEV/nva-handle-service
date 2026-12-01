@@ -74,16 +74,13 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
         sourceViewService
             .fetchStoredView(getApprovalIdentifier(requestInfo))
             .orElseThrow(() -> new NotFoundException(VIEW_NOT_FOUND_MESSAGE));
-    ObjectNode view = JsonUtils.dtoObjectMapper.valueToTree(storedView.view());
     var entityTag =
         EntityTag.forVersionRevisionAndKind(
-            storedView.snapshotIdentifier(),
-            storedView.viewVersion(),
-            view.path(TYPE_FIELD).asText());
+            storedView.snapshotIdentifier(), storedView.viewVersion(), storedView.view().type());
     addAdditionalHeaders(() -> Map.of(HttpHeaders.ETAG, entityTag));
     return EntityTag.isMatchedByIfNoneMatch(requestInfo, entityTag)
         ? NOT_MODIFIED_BODY
-        : toResponse(storedView, view);
+        : toResponse(storedView);
   }
 
   @Override
@@ -91,7 +88,8 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
     return NOT_MODIFIED_BODY.equals(output) ? HTTP_NOT_MODIFIED : HTTP_OK;
   }
 
-  private ObjectNode toResponse(StoredSourceView storedView, ObjectNode view) {
+  private ObjectNode toResponse(StoredSourceView storedView) {
+    ObjectNode view = JsonUtils.dtoObjectMapper.valueToTree(storedView.view());
     var response = JsonUtils.dtoObjectMapper.createObjectNode();
     response.put(CONTEXT_PROPERTY, context(apiHost).toString());
     response.set(TYPE_FIELD, view.remove(TYPE_FIELD));

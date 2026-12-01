@@ -10,7 +10,7 @@ import java.util.List;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 
-@JsonTypeName("ClinicalTrialView")
+@JsonTypeName(ClinicalTrialView.TYPE)
 public record ClinicalTrialView(
     String identifier,
     String title,
@@ -21,6 +21,7 @@ public record ClinicalTrialView(
     List<TrialSite> trialSites)
     implements SourceView {
 
+  public static final String TYPE = "ClinicalTrialView";
   private static final String TYPE_PROPERTY = "type";
 
   public ClinicalTrialView {
@@ -28,6 +29,11 @@ public record ClinicalTrialView(
     events = emptyIfNull(events);
     sponsors = emptyIfNull(sponsors);
     trialSites = emptyIfNull(trialSites);
+  }
+
+  @Override
+  public String type() {
+    return TYPE;
   }
 
   private static <T> List<T> emptyIfNull(List<T> list) {
