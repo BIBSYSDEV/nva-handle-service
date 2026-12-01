@@ -540,7 +540,8 @@ class DynamoDbApprovalRepositoryTest {
         List.of(
             randomSourceConfig(),
             new SourceConfig(randomUri(), new NoAuthentication()),
-            new SourceConfig(randomUri(), new BearerToken(randomString())));
+            new SourceConfig(randomUri(), new BearerToken(randomString())),
+            new SourceConfig(randomUri(), new NoAuthentication(), randomString()));
     var identifierPolicy = new IdentifierPolicy(Set.of(DMP), false, sourceConfigs);
     approvalRepository.saveIdentifierPolicy(customerIdentifier, identifierPolicy);
 
