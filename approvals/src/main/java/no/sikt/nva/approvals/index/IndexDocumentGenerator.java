@@ -23,7 +23,6 @@ public class IndexDocumentGenerator {
       "Framing found nothing to index for the mapping of the source";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
       "Indexing approval {} with fallback data, its source has no mapping";
-  private static final IndexFraming UNMAPPED_SOURCE = new IndexFraming(null, Set.of(), Set.of());
   private static final Logger LOGGER = LoggerFactory.getLogger(IndexDocumentGenerator.class);
 
   public IndexDocumentGenerator() {}
@@ -44,7 +43,12 @@ public class IndexDocumentGenerator {
       return framedIndexDocument(snapshot, document, mapping.get(), approval);
     }
     LOGGER.info(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
-    return IndexDocument.create(UNMAPPED_SOURCE, approval);
+    return IndexDocument.create(unmappedSource(document), approval);
+  }
+
+  private static IndexFraming unmappedSource(SourceDocument document) {
+    var title = new FallbackSourceReader(document).title().orElse(null);
+    return new IndexFraming(title, Set.of(), Set.of());
   }
 
   private static IndexDocument framedIndexDocument(

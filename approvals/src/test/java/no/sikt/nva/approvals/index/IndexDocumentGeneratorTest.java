@@ -113,6 +113,19 @@ class IndexDocumentGeneratorTest {
   }
 
   @Test
+  void shouldIndexFallbackTitleWhenSourceHasNoMapping() throws IndexDocumentGeneratorException {
+    var body =
+        """
+        {"@context": "https://example.org/context.json", "publicTitle": "Unmapped title"}\
+        """;
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var indexDocument = generator.generate(snapshot, approval);
+
+    assertEquals("Unmapped title", indexDocument.title());
+  }
+
+  @Test
   void shouldThrowIndexDocumentGeneratorExceptionWhenFramingOfMappedSourceFindsNothing() {
     var body =
         """
