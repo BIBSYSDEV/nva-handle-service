@@ -117,20 +117,38 @@ class FetchApprovalViewHandlerTest {
   }
 
   @Test
-  void shouldReturnEntityTagOfSnapshotAndViewVersion() throws IOException {
+  void shouldReturnEntityTagOfSnapshotViewVersionAndViewType() throws IOException {
     var storedView = givenStoredView();
 
     var response = send(request(storedView.approvalIdentifier(), Map.of()));
 
     assertEquals(
-        "\"%s.%d\"".formatted(storedView.snapshotIdentifier(), VIEW_VERSION),
+        "\"%s.%d.%s\""
+            .formatted(storedView.snapshotIdentifier(), VIEW_VERSION, "ClinicalTrialView"),
         response.getHeaders().get(HttpHeaders.ETAG));
+  }
+
+  @Test
+  void shouldNotReturnNotModifiedWhenFallbackViewOfSameSnapshotIsReplaced() throws IOException {
+    var storedView = givenStoredView();
+    var fallbackEntityTag =
+        "\"%s.%d.%s\"".formatted(storedView.snapshotIdentifier(), VIEW_VERSION, "BasicSourceView");
+
+    var response =
+        send(
+            request(
+                storedView.approvalIdentifier(),
+                Map.of(HttpHeaders.IF_NONE_MATCH, fallbackEntityTag)));
+
+    assertEquals(HTTP_OK, response.getStatusCode());
   }
 
   @Test
   void shouldReturnNotModifiedWhenEntityTagMatches() throws IOException {
     var storedView = givenStoredView();
-    var entityTag = "\"%s.%d\"".formatted(storedView.snapshotIdentifier(), VIEW_VERSION);
+    var entityTag =
+        "\"%s.%d.%s\""
+            .formatted(storedView.snapshotIdentifier(), VIEW_VERSION, "ClinicalTrialView");
 
     var response =
         send(

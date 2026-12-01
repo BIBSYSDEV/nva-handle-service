@@ -75,7 +75,10 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
             .fetchStoredView(getApprovalIdentifier(requestInfo))
             .orElseThrow(() -> new NotFoundException(VIEW_NOT_FOUND_MESSAGE));
     var entityTag =
-        EntityTag.forVersionAndRevision(storedView.snapshotIdentifier(), storedView.viewVersion());
+        EntityTag.forVersionRevisionAndKind(
+            storedView.snapshotIdentifier(),
+            storedView.viewVersion(),
+            storedView.view().getClass().getSimpleName());
     addAdditionalHeaders(() -> Map.of(HttpHeaders.ETAG, entityTag));
     return EntityTag.isMatchedByIfNoneMatch(requestInfo, entityTag)
         ? NOT_MODIFIED_BODY
