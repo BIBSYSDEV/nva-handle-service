@@ -1293,8 +1293,6 @@ components:
       oneOf:
         - $ref: "#/components/schemas/ClinicalTrialView"
         - $ref: "#/components/schemas/BasicSourceView"
-      discriminator:
-        propertyName: type
     BasicSourceView:
       type: object
       description: >-
