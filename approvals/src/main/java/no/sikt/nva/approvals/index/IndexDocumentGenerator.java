@@ -1,20 +1,25 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.FramedSource.fromJson;
+import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
 
+import java.util.Set;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import nva.commons.core.attempt.Failure;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class IndexDocumentGenerator {
 
   private static final String EMPTY_SNAPSHOT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE = "Framing failed for approval %s";
-  private static final String CLINICAL_TRIAL_FRAME_FILE =
-      "sources/ctis/clinical-trial-index-frame.json";
-  private static final SourceFramer FRAMER = new SourceFramer(CLINICAL_TRIAL_FRAME_FILE);
+  private static final String NO_SOURCE_MAPPING_MESSAGE =
+      "No source mapping for approval {}, indexing approval data only";
+  private static final FramedSource UNMAPPED_SOURCE = new FramedSource(null, Set.of(), Set.of());
+  private static final Logger LOGGER = LoggerFactory.getLogger(IndexDocumentGenerator.class);
 
   public IndexDocumentGenerator() {}
 
@@ -23,7 +28,18 @@ public class IndexDocumentGenerator {
     if (isMissingContent(snapshot)) {
       throw new IndexDocumentGeneratorException(EMPTY_SNAPSHOT_MESSAGE);
     }
-    return attempt(() -> FRAMER.frame(snapshot.content().body()))
+    var mapping = SourceMappings.find(snapshot.content().body());
+    if (mapping.isPresent()) {
+      return framedIndexDocument(snapshot, mapping.get(), approval);
+    }
+    LOGGER.info(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
+    return IndexDocument.create(UNMAPPED_SOURCE, approval);
+  }
+
+  private static IndexDocument framedIndexDocument(
+      SourceSnapshot snapshot, SourceMapping mapping, Approval approval)
+      throws IndexDocumentGeneratorException {
+    return attempt(() -> frame(snapshot.content().body(), mapping, mapping.indexFrame()))
         .map(jsonObject -> fromJson(jsonObject.toString()))
         .map(framedSource -> IndexDocument.create(framedSource, approval))
         .orElseThrow(failure -> framingException(snapshot, failure));
