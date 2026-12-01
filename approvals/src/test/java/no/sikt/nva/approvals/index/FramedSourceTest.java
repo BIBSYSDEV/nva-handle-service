@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.URI;
 import java.nio.file.Path;
-import no.sikt.nva.approvals.index.FramedSource.Investigator;
-import no.sikt.nva.approvals.index.FramedSource.TrialSite;
+import no.sikt.nva.approvals.index.FramedSource.Organization;
+import no.sikt.nva.approvals.index.FramedSource.Person;
 import nva.commons.core.ioutils.IoUtils;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +41,8 @@ class FramedSourceTest {
     assertThat(
         trial.persons(),
         containsInAnyOrder(
-            new Investigator(FIRST_INVESTIGATOR_ID, "Ola", "Nordmann"),
-            new Investigator(SECOND_INVESTIGATOR_ID, "Kari", "Nordmann")));
+            new Person(FIRST_INVESTIGATOR_ID, "Ola", "Nordmann"),
+            new Person(SECOND_INVESTIGATOR_ID, "Kari", "Nordmann")));
   }
 
   @Test
@@ -50,7 +50,7 @@ class FramedSourceTest {
     var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
-        trial.persons().stream().map(Investigator::name).toList(),
+        trial.persons().stream().map(Person::name).toList(),
         containsInAnyOrder("Ola Nordmann", "Kari Nordmann"));
   }
 
@@ -60,7 +60,7 @@ class FramedSourceTest {
 
     assertThat(
         trial.organizations(),
-        contains(new TrialSite(TRIAL_SITE_ID, "Akershus University Hospital")));
+        contains(new Organization(TRIAL_SITE_ID, "Akershus University Hospital")));
   }
 
   @Test

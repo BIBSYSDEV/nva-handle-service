@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.net.URI;
 import java.util.Set;
-import no.sikt.nva.approvals.index.FramedSource.Investigator;
-import no.sikt.nva.approvals.index.FramedSource.TrialSite;
+import no.sikt.nva.approvals.index.FramedSource.Organization;
+import no.sikt.nva.approvals.index.FramedSource.Person;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import nva.commons.core.paths.UriWrapper;
@@ -225,7 +225,7 @@ class IndexDocumentTest {
         new FramedSource(
             randomString(),
             Set.of(investigator(randomString())),
-            Set.of(new TrialSite(null, randomString())));
+            Set.of(new Organization(null, randomString())));
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
 
@@ -237,16 +237,16 @@ class IndexDocumentTest {
         randomString(), Set.of(investigator(randomString())), Set.of(trialSite(randomString())));
   }
 
-  private static Investigator investigator(String personIdentifier) {
-    return new Investigator(cristinUri(PERSON, personIdentifier), randomString(), randomString());
+  private static Person investigator(String personIdentifier) {
+    return new Person(cristinUri(PERSON, personIdentifier), randomString(), randomString());
   }
 
-  private static TrialSite trialSite(String organizationIdentifier) {
+  private static Organization trialSite(String organizationIdentifier) {
     return trialSite(organizationIdentifier, randomString());
   }
 
-  private static TrialSite trialSite(String organizationIdentifier, String name) {
-    return new TrialSite(cristinUri(ORGANIZATION, organizationIdentifier), name);
+  private static Organization trialSite(String organizationIdentifier, String name) {
+    return new Organization(cristinUri(ORGANIZATION, organizationIdentifier), name);
   }
 
   private static URI cristinUri(String resource, String identifier) {
