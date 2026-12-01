@@ -6,6 +6,7 @@ import static no.sikt.nva.approvals.index.SourceFramer.isEmpty;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
 
+import jakarta.json.JsonObject;
 import java.util.Set;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
@@ -18,7 +19,7 @@ public class IndexDocumentGenerator {
   private static final String EMPTY_SNAPSHOT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE = "Framing failed for approval %s";
   private static final String NOTHING_FRAMED_MESSAGE =
-      "Source of approval %s has nothing to index for its mapping";
+      "Framing found nothing to index for the mapping of the source";
   private static final String NOT_JSON_OBJECT_MESSAGE =
       "Snapshot content of approval %s is not a JSON object";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
@@ -50,15 +51,18 @@ public class IndexDocumentGenerator {
   private static IndexDocument framedIndexDocument(
       SourceSnapshot snapshot, SourceDocument document, SourceMapping mapping, Approval approval)
       throws IndexDocumentGeneratorException {
-    var framed =
-        attempt(() -> frame(document, mapping, mapping.indexFrame()))
-            .orElseThrow(failure -> framingException(snapshot, failure));
-    if (isEmpty(framed)) {
-      throw new IndexDocumentGeneratorException(
-          NOTHING_FRAMED_MESSAGE.formatted(snapshot.approvalIdentifier()));
-    }
-    return attempt(() -> IndexDocument.create(fromJson(framed.toString()), approval))
+    return attempt(() -> frame(document, mapping, mapping.indexFrame()))
+        .map(IndexDocumentGenerator::requireFramedContent)
+        .map(framed -> fromJson(framed.toString()))
+        .map(framedSource -> IndexDocument.create(framedSource, approval))
         .orElseThrow(failure -> framingException(snapshot, failure));
+  }
+
+  private static JsonObject requireFramedContent(JsonObject framed) {
+    if (isEmpty(framed)) {
+      throw new IllegalStateException(NOTHING_FRAMED_MESSAGE);
+    }
+    return framed;
   }
 
   private static IndexDocumentGeneratorException framingException(

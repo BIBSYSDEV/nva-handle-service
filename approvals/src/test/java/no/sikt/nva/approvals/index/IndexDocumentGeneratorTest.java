@@ -125,7 +125,7 @@ class IndexDocumentGeneratorTest {
         assertThrows(
             IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
 
-    assertThat(exception.getMessage(), containsString("has nothing to index for its mapping"));
+    assertThat(exception.getCause().getMessage(), containsString("Framing found nothing to index"));
   }
 
   private static Content clinicalTrialContent() {
