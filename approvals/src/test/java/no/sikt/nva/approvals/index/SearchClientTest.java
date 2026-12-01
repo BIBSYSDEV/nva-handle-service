@@ -365,7 +365,7 @@ class SearchClientTest {
     client.index(
         List.of(
             IndexDocument.create(
-                randomTrial(),
+                randomFramedSource(),
                 randomApproval(
                     List.of(
                         new NamedIdentifier(first.name(), first.value()),
@@ -440,12 +440,12 @@ class SearchClientTest {
   }
 
   private static IndexDocument documentWithFirstName(String firstName) {
-    var trial =
+    var source =
         new FramedSource(
             randomString(),
             Set.of(new SourcePerson(cristinUri("person"), firstName, SHARED_LAST_NAME)),
             Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
-    return IndexDocument.create(trial, randomApproval(randomHandle()));
+    return IndexDocument.create(source, randomApproval(randomHandle()));
   }
 
   private static List<IndexDocument> searchIn(String indexName, String freeText) {
@@ -512,10 +512,10 @@ class SearchClientTest {
   }
 
   private static IndexDocument randomIndexDocument() {
-    return IndexDocument.create(randomTrial(), randomApproval(randomHandle()));
+    return IndexDocument.create(randomFramedSource(), randomApproval(randomHandle()));
   }
 
-  private static FramedSource randomTrial() {
+  private static FramedSource randomFramedSource() {
     return new FramedSource(
         randomString(),
         Set.of(new SourcePerson(cristinUri("person"), randomString(), randomString())),
