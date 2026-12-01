@@ -1,5 +1,6 @@
 package no.sikt.nva.approvals.index;
 
+import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
@@ -26,8 +27,6 @@ public class SourceViewGenerator {
   private static final String EMPTY_CONTENT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE =
       "Could not create source view for approval %s";
-  private static final String NOT_JSON_OBJECT_MESSAGE =
-      "Snapshot content of approval %s is not a JSON object";
   private static final String NO_VIEW_WITHOUT_MAPPING_MESSAGE =
       "Approval %s gets no view, its source has no mapping";
   private static final String STATUSES_FIELD = "statuses";

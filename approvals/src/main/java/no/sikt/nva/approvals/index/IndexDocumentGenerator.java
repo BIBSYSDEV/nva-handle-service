@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.IndexFraming.fromJson;
+import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isEmpty;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
@@ -20,8 +21,6 @@ public class IndexDocumentGenerator {
   private static final String FRAMING_FAILED_MESSAGE = "Framing failed for approval %s";
   private static final String NOTHING_FRAMED_MESSAGE =
       "Framing found nothing to index for the mapping of the source";
-  private static final String NOT_JSON_OBJECT_MESSAGE =
-      "Snapshot content of approval %s is not a JSON object";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
       "Indexing approval {} with fallback data, its source has no mapping";
   private static final IndexFraming UNMAPPED_SOURCE = new IndexFraming(null, Set.of(), Set.of());
