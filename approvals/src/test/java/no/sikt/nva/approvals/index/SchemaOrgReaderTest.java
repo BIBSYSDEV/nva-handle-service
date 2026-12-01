@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.index;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import jakarta.json.JsonObject;
 import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -29,8 +30,8 @@ class SchemaOrgReaderTest {
         """
       })
   void shouldReadNameAndIdentifierOfSchemaOrgSource(String body) {
-    assertEquals(Optional.of(TRIAL_NAME), SchemaOrgReader.name(body));
-    assertEquals(Optional.of(TRIAL_IDENTIFIER), SchemaOrgReader.identifier(body));
+    assertEquals(Optional.of(TRIAL_NAME), name(body));
+    assertEquals(Optional.of(TRIAL_IDENTIFIER), identifier(body));
   }
 
   @ParameterizedTest
@@ -55,11 +56,22 @@ class SchemaOrgReaderTest {
         {"@context": "https://schema.org", "@graph": [
           {"@type": "Person", "name": "A person", "identifier": "person-1"},
           {"@type": "MedicalTrial", "name": "A trial", "identifier": "trial-1"}]}\
-        """,
-        "not json"
+        """
       })
   void shouldNotReadValuesOutsideSingleSchemaOrgRootNode(String body) {
-    assertTrue(SchemaOrgReader.name(body).isEmpty());
-    assertTrue(SchemaOrgReader.identifier(body).isEmpty());
+    assertTrue(name(body).isEmpty());
+    assertTrue(identifier(body).isEmpty());
+  }
+
+  private static Optional<String> name(String body) {
+    return rootNode(body).flatMap(SchemaOrgReader::name);
+  }
+
+  private static Optional<String> identifier(String body) {
+    return rootNode(body).flatMap(SchemaOrgReader::identifier);
+  }
+
+  private static Optional<JsonObject> rootNode(String body) {
+    return SchemaOrgReader.rootNode(SourceDocument.parse(body).orElseThrow());
   }
 }

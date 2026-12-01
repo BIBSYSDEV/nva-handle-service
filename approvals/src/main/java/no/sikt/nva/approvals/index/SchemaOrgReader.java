@@ -34,19 +34,20 @@ final class SchemaOrgReader {
 
   private SchemaOrgReader() {}
 
-  static Optional<String> name(String body) {
-    return firstValueOf(body, NAME_PROPERTY);
+  static Optional<JsonObject> rootNode(SourceDocument document) {
+    return expand(document.body()).flatMap(SchemaOrgReader::singleRootNode);
   }
 
-  static Optional<String> identifier(String body) {
-    return firstValueOf(body, IDENTIFIER_PROPERTY);
+  static Optional<String> name(JsonObject rootNode) {
+    return firstValueOf(rootNode, NAME_PROPERTY);
   }
 
-  private static Optional<String> firstValueOf(String body, String property) {
-    return expand(body).flatMap(SchemaOrgReader::singleRootNode).stream()
-        .flatMap(node -> valuesOf(node, property))
-        .filter(StringUtils::isNotBlank)
-        .findFirst();
+  static Optional<String> identifier(JsonObject rootNode) {
+    return firstValueOf(rootNode, IDENTIFIER_PROPERTY);
+  }
+
+  private static Optional<String> firstValueOf(JsonObject rootNode, String property) {
+    return valuesOf(rootNode, property).filter(StringUtils::isNotBlank).findFirst();
   }
 
   private static Optional<JsonObject> singleRootNode(JsonArray expanded) {

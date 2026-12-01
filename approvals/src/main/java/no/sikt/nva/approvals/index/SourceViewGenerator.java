@@ -2,7 +2,6 @@ package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
-import static no.sikt.nva.approvals.index.SourceFramer.isNotJsonObject;
 import static nva.commons.core.attempt.Try.attempt;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -49,18 +48,21 @@ public class SourceViewGenerator {
     if (isMissingContent(snapshot)) {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
     }
-    var body = snapshot.content().body();
-    if (isNotJsonObject(body)) {
-      throw new SourceViewGeneratorException(
-          NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier()));
-    }
-    var mapping = SourceMappings.find(body);
+    var document =
+        SourceDocument.parse(snapshot.content().body())
+            .orElseThrow(
+                () ->
+                    new SourceViewGeneratorException(
+                        NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
+    var mapping = SourceMappings.find(document);
     if (mapping.isPresent()) {
       return framedView(snapshot, mapping.get());
     }
-    return new BasicSourceView(
-        FallbackSourceReader.identifier(body).orElse(null),
-        FallbackSourceReader.title(body).orElse(null));
+    return basicView(new FallbackSourceReader(document));
+  }
+
+  private static BasicSourceView basicView(FallbackSourceReader reader) {
+    return new BasicSourceView(reader.identifier().orElse(null), reader.title().orElse(null));
   }
 
   private static SourceView framedView(SourceSnapshot snapshot, SourceMapping mapping)

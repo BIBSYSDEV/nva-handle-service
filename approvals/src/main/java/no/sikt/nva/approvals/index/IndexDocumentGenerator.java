@@ -3,7 +3,6 @@ package no.sikt.nva.approvals.index;
 import static no.sikt.nva.approvals.index.FramedSource.fromJson;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
-import static no.sikt.nva.approvals.index.SourceFramer.isNotJsonObject;
 import static nva.commons.core.attempt.Try.attempt;
 
 import java.util.Set;
@@ -30,20 +29,23 @@ public class IndexDocumentGenerator {
     if (isMissingContent(snapshot)) {
       throw new IndexDocumentGeneratorException(EMPTY_SNAPSHOT_MESSAGE);
     }
-    if (isNotJsonObject(snapshot.content().body())) {
-      throw new IndexDocumentGeneratorException(
-          NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier()));
-    }
-    var mapping = SourceMappings.find(snapshot.content().body());
+    var document =
+        SourceDocument.parse(snapshot.content().body())
+            .orElseThrow(
+                () ->
+                    new IndexDocumentGeneratorException(
+                        NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
+    var mapping = SourceMappings.find(document);
     if (mapping.isPresent()) {
       return framedIndexDocument(snapshot, mapping.get(), approval);
     }
     LOGGER.info(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
-    return IndexDocument.create(unmappedSource(snapshot.content().body()), approval);
+    return IndexDocument.create(unmappedSource(document), approval);
   }
 
-  private static FramedSource unmappedSource(String body) {
-    return new FramedSource(FallbackSourceReader.title(body).orElse(null), Set.of(), Set.of());
+  private static FramedSource unmappedSource(SourceDocument document) {
+    var title = new FallbackSourceReader(document).title().orElse(null);
+    return new FramedSource(title, Set.of(), Set.of());
   }
 
   private static IndexDocument framedIndexDocument(

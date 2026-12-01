@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
-import no.unit.nva.commons.json.JsonUtils;
 
 final class SourceMappings {
 
@@ -25,12 +24,8 @@ final class SourceMappings {
 
   private SourceMappings() {}
 
-  static Optional<SourceMapping> find(String body) {
-    return attempt(() -> JsonUtils.dtoObjectMapper.readTree(body))
-        .toOptional()
-        .map(json -> json.path(CONTEXT_PROPERTY))
-        .stream()
-        .flatMap(SourceMappings::contextReferences)
+  static Optional<SourceMapping> find(SourceDocument document) {
+    return contextReferences(document.json().path(CONTEXT_PROPERTY))
         .flatMap(SourceMappings::mappingOf)
         .findFirst();
   }

@@ -30,7 +30,7 @@ class FallbackSourceReaderTest {
         """
       })
   void shouldReadTitleByPropertyPriority(String body) {
-    assertEquals(Optional.of(EXPECTED_TITLE), FallbackSourceReader.title(body));
+    assertEquals(Optional.of(EXPECTED_TITLE), reader(body).title());
   }
 
   @Test
@@ -40,7 +40,7 @@ class FallbackSourceReaderTest {
         {"scientificTitle": "Expected title", "publicTitle": "Public title"}\
         """;
 
-    assertEquals(Optional.of(EXPECTED_TITLE), FallbackSourceReader.title(body));
+    assertEquals(Optional.of(EXPECTED_TITLE), reader(body).title());
   }
 
   @ParameterizedTest
@@ -51,14 +51,10 @@ class FallbackSourceReaderTest {
         """,
         """
         {"title": {"value": "Nested title"}}\
-        """,
         """
-        [{"title": "Title in array"}]\
-        """,
-        "not json"
       })
   void shouldNotReadTitleWithoutTopLevelTitleProperty(String body) {
-    assertTrue(FallbackSourceReader.title(body).isEmpty());
+    assertTrue(reader(body).title().isEmpty());
   }
 
   @ParameterizedTest
@@ -69,7 +65,7 @@ class FallbackSourceReaderTest {
         "{\"identifier\": 12345}|12345"
       })
   void shouldReadTextOrNumberIdentifier(String body, String expectedIdentifier) {
-    assertEquals(Optional.of(expectedIdentifier), FallbackSourceReader.identifier(body));
+    assertEquals(Optional.of(expectedIdentifier), reader(body).identifier());
   }
 
   @ParameterizedTest
@@ -81,19 +77,20 @@ class FallbackSourceReaderTest {
         "{\"identifier\": [\"First identifier\"]}"
       })
   void shouldNotReadMissingBlankOrStructuredIdentifier(String body) {
-    assertTrue(FallbackSourceReader.identifier(body).isEmpty());
+    assertTrue(reader(body).identifier().isEmpty());
   }
 
   @Test
   void shouldPreferSchemaOrgValuesOverPropertyNames() {
-    var body =
-        """
-        {"@context": "https://schema.org", "name": "Schema.org name",
-         "title": "Heuristic title", "identifier": "schema-org-identifier"}\
-        """;
+    var reader =
+        reader(
+            """
+            {"@context": "https://schema.org", "name": "Schema.org name",
+             "title": "Heuristic title", "identifier": "schema-org-identifier"}\
+            """);
 
-    assertEquals(Optional.of("Schema.org name"), FallbackSourceReader.title(body));
-    assertEquals(Optional.of("schema-org-identifier"), FallbackSourceReader.identifier(body));
+    assertEquals(Optional.of("Schema.org name"), reader.title());
+    assertEquals(Optional.of("schema-org-identifier"), reader.identifier());
   }
 
   @Test
@@ -103,6 +100,10 @@ class FallbackSourceReaderTest {
         {"@context": "https://schema.org", "title": "Expected title"}\
         """;
 
-    assertEquals(Optional.of(EXPECTED_TITLE), FallbackSourceReader.title(body));
+    assertEquals(Optional.of(EXPECTED_TITLE), reader(body).title());
+  }
+
+  private static FallbackSourceReader reader(String body) {
+    return new FallbackSourceReader(SourceDocument.parse(body).orElseThrow());
   }
 }

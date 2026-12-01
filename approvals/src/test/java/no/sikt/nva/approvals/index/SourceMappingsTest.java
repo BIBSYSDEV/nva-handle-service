@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.apicatalog.jsonld.JsonLdError;
 import java.net.URI;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +38,7 @@ class SourceMappingsTest {
         """
       })
   void shouldFindMappingOfRegisteredContext(String body) {
-    var mapping = SourceMappings.find(body).orElseThrow();
+    var mapping = find(body).orElseThrow();
 
     assertEquals(Set.of(CTIS_CONTEXT, CTIS_STAGING_CONTEXT), mapping.contexts());
   }
@@ -49,7 +50,7 @@ class SourceMappingsTest {
         "https://st-api.legemiddelverket.no/ctis/context/clinical-trial.json"
       })
   void shouldLoadOwnContextForEveryContextUriOfMapping(String context) throws JsonLdError {
-    var mapping = SourceMappings.find(CTIS_BODY).orElseThrow();
+    var mapping = find(CTIS_BODY).orElseThrow();
 
     assertSame(mapping.contextDocument(), mapping.loadContext(URI.create(context), null));
   }
@@ -68,18 +69,21 @@ class SourceMappingsTest {
         """,
         """
         {"title": "No context"}\
-        """,
-        "not json"
+        """
       })
   void shouldNotFindMappingOfUnregisteredContext(String body) {
-    assertTrue(SourceMappings.find(body).isEmpty());
+    assertTrue(find(body).isEmpty());
   }
 
   @Test
   void shouldRefuseToLoadContextOutsideMapping() {
-    var mapping = SourceMappings.find(CTIS_BODY).orElseThrow();
+    var mapping = find(CTIS_BODY).orElseThrow();
     var unknownContext = URI.create("https://example.org/context.json");
 
     assertThrows(JsonLdError.class, () -> mapping.loadContext(unknownContext, null));
+  }
+
+  private static Optional<SourceMapping> find(String body) {
+    return SourceMappings.find(SourceDocument.parse(body).orElseThrow());
   }
 }

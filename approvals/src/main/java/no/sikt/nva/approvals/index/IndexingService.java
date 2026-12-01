@@ -152,7 +152,9 @@ public class IndexingService {
       StoredSourceView stored, SourceSnapshot snapshot) {
     return stored.view() instanceof BasicSourceView
         && !isMissingContent(snapshot)
-        && SourceMappings.find(snapshot.content().body()).isPresent();
+        && SourceDocument.parse(snapshot.content().body())
+            .flatMap(SourceMappings::find)
+            .isPresent();
   }
 
   private static boolean isOutdatedView(StoredSourceView stored) {

@@ -1,15 +1,13 @@
 package no.sikt.nva.approvals.index;
 
-import static nva.commons.core.attempt.Try.attempt;
-
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.json.JsonObject;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import no.unit.nva.commons.json.JsonUtils;
 import nva.commons.core.StringUtils;
 
 final class FallbackSourceReader {
@@ -24,18 +22,26 @@ final class FallbackSourceReader {
           propertyName -> propertyName.endsWith(TITLE_SUFFIX),
           NAME_PROPERTY::equals);
 
-  private FallbackSourceReader() {}
+  private final SourceDocument document;
+  private final Optional<JsonObject> schemaOrgRootNode;
 
-  static Optional<String> title(String body) {
-    return SchemaOrgReader.name(body).or(() -> titleByPropertyName(body));
+  FallbackSourceReader(SourceDocument document) {
+    this.document = document;
+    this.schemaOrgRootNode = SchemaOrgReader.rootNode(document);
   }
 
-  static Optional<String> identifier(String body) {
-    return SchemaOrgReader.identifier(body).or(() -> identifierByPropertyName(body));
+  Optional<String> title() {
+    return schemaOrgRootNode.flatMap(SchemaOrgReader::name).or(this::titleByPropertyName);
   }
 
-  private static Optional<String> titleByPropertyName(String body) {
-    var textProperties = topLevelTextProperties(body);
+  Optional<String> identifier() {
+    return schemaOrgRootNode
+        .flatMap(SchemaOrgReader::identifier)
+        .or(this::identifierByPropertyName);
+  }
+
+  private Optional<String> titleByPropertyName() {
+    var textProperties = topLevelTextProperties();
     return TITLE_PROPERTIES_BY_PRIORITY.stream()
         .flatMap(
             isTitleProperty ->
@@ -44,8 +50,8 @@ final class FallbackSourceReader {
         .findFirst();
   }
 
-  private static Optional<String> identifierByPropertyName(String body) {
-    return topLevelProperties(body)
+  private Optional<String> identifierByPropertyName() {
+    return topLevelProperties()
         .filter(property -> IDENTIFIER_PROPERTY.equals(property.getKey()))
         .map(Entry::getValue)
         .filter(value -> value.isTextual() || value.isNumber())
@@ -54,17 +60,15 @@ final class FallbackSourceReader {
         .findFirst();
   }
 
-  private static List<Entry<String, String>> topLevelTextProperties(String body) {
-    return topLevelProperties(body)
+  private List<Entry<String, String>> topLevelTextProperties() {
+    return topLevelProperties()
         .filter(property -> property.getValue().isTextual())
         .filter(property -> StringUtils.isNotBlank(property.getValue().textValue()))
         .map(property -> Map.entry(property.getKey(), property.getValue().textValue()))
         .toList();
   }
 
-  private static Stream<Entry<String, JsonNode>> topLevelProperties(String body) {
-    return attempt(() -> JsonUtils.dtoObjectMapper.readTree(body)).toOptional().stream()
-        .filter(JsonNode::isObject)
-        .flatMap(json -> json.properties().stream());
+  private Stream<Entry<String, JsonNode>> topLevelProperties() {
+    return document.json().properties().stream();
   }
 }
