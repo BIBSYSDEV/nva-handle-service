@@ -24,14 +24,21 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.IdentifierPolicy;
+import no.sikt.nva.approvals.domain.NoAuthentication;
+import no.sikt.nva.approvals.domain.SourceConfig;
+import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceViewService;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.index.SourceMappingResolver;
 import no.sikt.nva.approvals.index.SourceViewGenerator;
 import no.unit.nva.commons.json.JsonUtils;
 import no.unit.nva.stubs.FakeContext;
@@ -44,6 +51,8 @@ import org.junit.jupiter.api.Test;
 class ViewContextExpansionTest {
 
   private static final String SCHEMA = "https://schema.org/";
+  private static final String CTIS_CLINICAL_TRIAL_MAPPING = "ctis-clinical-trial";
+  private static final String UNKNOWN_MAPPING = "unknown-mapping";
   private static final String NVA_PUBLICATION = "https://nva.sikt.no/ontology/publication#";
   private static final String PROV_WAS_DERIVED_FROM = "http://www.w3.org/ns/prov#wasDerivedFrom";
   private static final String PROV_AGENT = "http://www.w3.org/ns/prov#agent";
@@ -67,8 +76,10 @@ class ViewContextExpansionTest {
 
   @BeforeAll
   static void fetchViewsOfClinicalTrialAndUnmappedSource() throws Exception {
-    viewDocument = viewDocumentOf(stringFromResources(Path.of(CLINICAL_TRIAL_FILE)));
-    basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE);
+    viewDocument =
+        viewDocumentOf(
+            stringFromResources(Path.of(CLINICAL_TRIAL_FILE)), CTIS_CLINICAL_TRIAL_MAPPING);
+    basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING);
   }
 
   @Test
@@ -199,17 +210,24 @@ class ViewContextExpansionTest {
     return iri.substring(APPROVAL_ONTOLOGY_NAMESPACE.length());
   }
 
-  private static String viewDocumentOf(String sourceBody) throws Exception {
+  private static String viewDocumentOf(String sourceBody, String mapping) throws Exception {
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, sourceBody));
     var storedView =
         new StoredSourceView(
             snapshot.approvalIdentifier(),
             snapshot.identifier(),
             CURRENT_VIEW_VERSION,
-            new SourceViewGenerator().generate(snapshot),
+            viewGenerator(snapshot, mapping).generate(snapshot, UUID.randomUUID()),
             SAVED,
             SAVED);
     return withoutContext(fetchView(storedView));
+  }
+
+  private static SourceViewGenerator viewGenerator(SourceSnapshot snapshot, String mapping) {
+    var sourceConfig = new SourceConfig(snapshot.source(), new NoAuthentication(), mapping);
+    var policy = new IdentifierPolicy(Set.of(), List.of(sourceConfig));
+    return new SourceViewGenerator(
+        SourceMappingResolver.fromIdentifierPolicies(customerIdentifier -> policy));
   }
 
   private static String fetchView(StoredSourceView storedView) throws IOException {

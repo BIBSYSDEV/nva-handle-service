@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.Map.Entry;
+import java.util.UUID;
 import java.util.function.Function;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
@@ -43,7 +44,14 @@ public class SourceViewGenerator {
       "Leaving out {} of a trial site, {} is not a Cristin URI";
   private static final Logger LOGGER = LoggerFactory.getLogger(SourceViewGenerator.class);
 
-  public SourceView generate(SourceSnapshot snapshot) throws SourceViewGeneratorException {
+  private final SourceMappingResolver sourceMappingResolver;
+
+  public SourceViewGenerator(SourceMappingResolver sourceMappingResolver) {
+    this.sourceMappingResolver = sourceMappingResolver;
+  }
+
+  public SourceView generate(SourceSnapshot snapshot, UUID customerIdentifier)
+      throws SourceViewGeneratorException {
     if (isMissingContent(snapshot)) {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
     }
@@ -53,11 +61,15 @@ public class SourceViewGenerator {
                 () ->
                     new SourceViewGeneratorException(
                         NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
-    var mapping = SourceMappings.find(document);
+    var mapping = sourceMappingResolver.resolve(customerIdentifier, snapshot.source());
     if (mapping.isPresent()) {
       return framedView(snapshot, document, mapping.get());
     }
     return basicView(new FallbackSourceReader(document));
+  }
+
+  public boolean hasMapping(SourceSnapshot snapshot, UUID customerIdentifier) {
+    return sourceMappingResolver.resolve(customerIdentifier, snapshot.source()).isPresent();
   }
 
   private static BasicSourceView basicView(FallbackSourceReader reader) {
