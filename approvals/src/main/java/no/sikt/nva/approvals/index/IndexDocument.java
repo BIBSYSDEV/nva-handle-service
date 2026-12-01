@@ -9,8 +9,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.Approval;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
+import no.sikt.nva.approvals.index.FramedSource.Investigator;
+import no.sikt.nva.approvals.index.FramedSource.TrialSite;
 import no.sikt.nva.approvals.utils.OrganizationIdentifier;
 import no.sikt.nva.approvals.utils.PersonIdentifier;
 
@@ -26,7 +26,7 @@ public record IndexDocument(
 
   private static final String APPROVAL = "Approval";
 
-  public static IndexDocument create(FramedClinicalTrial trial, Approval approval) {
+  public static IndexDocument create(FramedSource trial, Approval approval) {
     var identifier = approval.identifier();
     var identifiers = getIdentifiers(approval);
     var handle = approval.handle().identifier();
@@ -77,7 +77,7 @@ public record IndexDocument(
         .collect(Collectors.toSet());
   }
 
-  private static Set<Organization> getOrganizations(FramedClinicalTrial trial) {
+  private static Set<Organization> getOrganizations(FramedSource trial) {
     return trial.organizations().stream()
         .map(IndexDocument::toOrganization)
         .collect(Collectors.toSet());
@@ -91,7 +91,7 @@ public record IndexDocument(
         .orElse(new Organization(null, trialSite.name()));
   }
 
-  private static Set<Person> getPersons(FramedClinicalTrial trial) {
+  private static Set<Person> getPersons(FramedSource trial) {
     return trial.persons().stream().map(IndexDocument::toPerson).collect(Collectors.toSet());
   }
 

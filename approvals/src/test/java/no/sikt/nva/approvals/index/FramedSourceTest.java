@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.URI;
 import java.nio.file.Path;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
+import no.sikt.nva.approvals.index.FramedSource.Investigator;
+import no.sikt.nva.approvals.index.FramedSource.TrialSite;
 import nva.commons.core.ioutils.IoUtils;
 import org.junit.jupiter.api.Test;
 
-class FramedClinicalTrialTest {
+class FramedSourceTest {
 
   private static final URI FIRST_INVESTIGATOR_ID =
       URI.create("https://api.nva.unit.no/cristin/person/23297");
@@ -28,15 +28,15 @@ class FramedClinicalTrialTest {
       IoUtils.stringFromResources(Path.of(FRAMED_TRIAL));
 
   @Test
-  void shouldParseTitleFromFramedClinicalTrial() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+  void shouldParseTitleFromFramedSource() {
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertEquals(CLINICAL_TRIAL_TITLE, trial.title());
   }
 
   @Test
   void shouldParseInvestigatorsAsPersons() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.persons(),
@@ -47,7 +47,7 @@ class FramedClinicalTrialTest {
 
   @Test
   void shouldComposeInvestigatorNameFromFirstAndLastName() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.persons().stream().map(Investigator::name).toList(),
@@ -56,7 +56,7 @@ class FramedClinicalTrialTest {
 
   @Test
   void shouldParseTrialSitesAsOrganizations() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.organizations(),
@@ -64,8 +64,8 @@ class FramedClinicalTrialTest {
   }
 
   @Test
-  void shouldThrowIllegalArgumentExceptionWhenJsonIsNotFramedClinicalTrial() {
+  void shouldThrowIllegalArgumentExceptionWhenJsonIsNotFramedSource() {
     assertThrows(
-        IllegalArgumentException.class, () -> FramedClinicalTrial.fromJson(randomString()));
+        IllegalArgumentException.class, () -> FramedSource.fromJson(randomString()));
   }
 }

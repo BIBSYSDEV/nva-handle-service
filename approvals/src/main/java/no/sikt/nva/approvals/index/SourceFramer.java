@@ -14,16 +14,16 @@ import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import nva.commons.core.ioutils.IoUtils;
 
-final class ClinicalTrialFramer {
+final class SourceFramer {
 
   private static final String CTIS_CLINICAL_TRIAL_CONTEXT_FILE =
-      "index/ctis-clinical-trial-context.json";
+      "sources/ctis/clinical-trial-context.json";
   private static final Document CTIS_CLINICAL_TRIAL_CONTEXT =
       readDocument(CTIS_CLINICAL_TRIAL_CONTEXT_FILE);
 
   private final Document frameDocument;
 
-  ClinicalTrialFramer(String frameFile) {
+  SourceFramer(String frameFile) {
     this.frameDocument = readDocument(frameFile);
   }
 

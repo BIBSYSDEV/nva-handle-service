@@ -1,6 +1,6 @@
 package no.sikt.nva.approvals.index;
 
-import static no.sikt.nva.approvals.index.ClinicalTrialFramer.isMissingContent;
+import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,9 +26,8 @@ public class SourceViewGenerator {
   private static final String FRAMING_FAILED_MESSAGE =
       "Could not create source view for approval %s";
   private static final String CLINICAL_TRIAL_VIEW_FRAME_FILE =
-      "index/clinical-trial-view-frame.json";
-  private static final ClinicalTrialFramer FRAMER =
-      new ClinicalTrialFramer(CLINICAL_TRIAL_VIEW_FRAME_FILE);
+      "sources/ctis/clinical-trial-view-frame.json";
+  private static final SourceFramer FRAMER = new SourceFramer(CLINICAL_TRIAL_VIEW_FRAME_FILE);
   private static final String STATUSES_FIELD = "statuses";
   private static final String REGION_FIELD = "region";
   private static final String STATUS_FIELD = "status";

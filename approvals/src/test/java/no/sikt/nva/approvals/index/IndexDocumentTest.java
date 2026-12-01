@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.net.URI;
 import java.util.Set;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
+import no.sikt.nva.approvals.index.FramedSource.Investigator;
+import no.sikt.nva.approvals.index.FramedSource.TrialSite;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import nva.commons.core.paths.UriWrapper;
@@ -59,7 +59,7 @@ class IndexDocumentTest {
   }
 
   @Test
-  void shouldCreateIndexDocumentWithTitleOfFramedClinicalTrial() {
+  void shouldCreateIndexDocumentWithTitleOfFramedSource() {
     var trial = framedClinicalTrial();
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
@@ -71,7 +71,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithInvestigatorsAsPersons() {
     var personIdentifier = randomString();
     var investigator = investigator(personIdentifier);
-    var trial = new FramedClinicalTrial(randomString(), Set.of(investigator), Set.of());
+    var trial = new FramedSource(randomString(), Set.of(investigator), Set.of());
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
 
@@ -84,7 +84,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithTrialSitesAsOrganizations() {
     var organizationIdentifier = randomString();
     var trialSite = trialSite(organizationIdentifier);
-    var trial = new FramedClinicalTrial(randomString(), Set.of(), Set.of(trialSite));
+    var trial = new FramedSource(randomString(), Set.of(), Set.of(trialSite));
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
 
@@ -152,7 +152,7 @@ class IndexDocumentTest {
   void shouldAddPersonIdentifierToFreeText() {
     var personIdentifier = randomString();
     var trial =
-        new FramedClinicalTrial(
+        new FramedSource(
             randomString(),
             Set.of(investigator(personIdentifier)),
             Set.of(trialSite(randomString())));
@@ -175,7 +175,7 @@ class IndexDocumentTest {
   void shouldAddOrganizationIdentifierToFreeText() {
     var organizationIdentifier = randomString();
     var trial =
-        new FramedClinicalTrial(
+        new FramedSource(
             randomString(),
             Set.of(investigator(randomString())),
             Set.of(trialSite(organizationIdentifier)));
@@ -209,7 +209,7 @@ class IndexDocumentTest {
   void shouldNotRepeatSameValuesInFreeText() {
     var sharedName = randomString();
     var trial =
-        new FramedClinicalTrial(
+        new FramedSource(
             randomString(),
             Set.of(investigator(randomString())),
             Set.of(trialSite(randomString(), sharedName), trialSite(randomString(), sharedName)));
@@ -222,7 +222,7 @@ class IndexDocumentTest {
   @Test
   void shouldNotAddMissingOrganizationIdentifierToFreeText() {
     var trial =
-        new FramedClinicalTrial(
+        new FramedSource(
             randomString(),
             Set.of(investigator(randomString())),
             Set.of(new TrialSite(null, randomString())));
@@ -232,8 +232,8 @@ class IndexDocumentTest {
     assertThat(indexDocument.freeText(), not(hasItem(nullValue())));
   }
 
-  private static FramedClinicalTrial framedClinicalTrial() {
-    return new FramedClinicalTrial(
+  private static FramedSource framedClinicalTrial() {
+    return new FramedSource(
         randomString(), Set.of(investigator(randomString())), Set.of(trialSite(randomString())));
   }
 
