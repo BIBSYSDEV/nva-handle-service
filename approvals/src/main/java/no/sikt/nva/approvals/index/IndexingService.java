@@ -38,6 +38,8 @@ public class IndexingService {
       "Could not update the source view of approval {}";
   private static final String SOURCE_VIEW_REJECTED_MESSAGE =
       "Stored source view of approval {} was not replaced, a newer view is already stored";
+  private static final String NO_SOURCE_MAPPING_MESSAGE =
+      "No source mapping for approval {}, created a basic source view of snapshot {}";
   private static final Logger LOGGER = LoggerFactory.getLogger(IndexingService.class);
 
   private final ChangeRepository changeRepository;
@@ -117,6 +119,10 @@ public class IndexingService {
   }
 
   private void saveSourceView(SourceViewUpdate update) {
+    if (update.view() instanceof BasicSourceView) {
+      LOGGER.warn(
+          NO_SOURCE_MAPPING_MESSAGE, update.approvalIdentifier(), update.snapshotIdentifier());
+    }
     if (!sourceViewRepository.save(update)) {
       LOGGER.warn(SOURCE_VIEW_REJECTED_MESSAGE, update.approvalIdentifier());
     }

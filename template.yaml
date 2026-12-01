@@ -1100,7 +1100,7 @@ Resources:
   UnmappedSourceAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmDescription: An approval was indexed from a source without a mapping, using fallback data only
+      AlarmDescription: A new snapshot from a source without a mapping got a basic source view only
       Namespace: !Sub "NVA/Approvals/${AWS::StackName}"
       MetricName: UnmappedSources
       Statistic: Sum

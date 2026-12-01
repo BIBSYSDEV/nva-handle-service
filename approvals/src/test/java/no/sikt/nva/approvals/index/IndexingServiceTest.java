@@ -9,6 +9,7 @@ import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -46,6 +47,8 @@ class IndexingServiceTest {
 
   private static final String SOURCE_VIEW_FAILURE_METRIC_FILTER_PATTERN =
       "Could not update the source view";
+  private static final String UNMAPPED_SOURCE_METRIC_FILTER_PATTERN =
+      "No source mapping for approval";
   private static final String SOURCE_VIEW_NOT_REPLACED_TEXT = "was not replaced";
   private static final Instant FAR_FUTURE = Instant.parse("2999-01-01T00:00:00Z");
   private static final Content MAPPED_CONTENT =
@@ -232,6 +235,30 @@ class IndexingServiceTest {
     assertEquals(
         Set.of(snapshot.approvalIdentifier()),
         indexingService.index(List.of(snapshot.approvalIdentifier())).failed());
+  }
+
+  @Test
+  void shouldLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsCreated() throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(snapshot)).thenReturn(fallbackView());
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN));
+  }
+
+  @Test
+  void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsUnchanged()
+      throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), not(containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN)));
   }
 
   @Test

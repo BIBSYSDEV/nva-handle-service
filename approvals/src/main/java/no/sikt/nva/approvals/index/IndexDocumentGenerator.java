@@ -20,7 +20,7 @@ public class IndexDocumentGenerator {
   private static final String NOT_JSON_OBJECT_MESSAGE =
       "Snapshot content of approval %s is not a JSON object";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
-      "No source mapping for approval {}, indexing approval data and fallback title";
+      "Indexing approval {} with approval data and fallback title, its source has no mapping";
   private static final Logger LOGGER = LoggerFactory.getLogger(IndexDocumentGenerator.class);
 
   public IndexDocumentGenerator() {}
@@ -38,7 +38,7 @@ public class IndexDocumentGenerator {
     if (mapping.isPresent()) {
       return framedIndexDocument(snapshot, mapping.get(), approval);
     }
-    LOGGER.warn(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
+    LOGGER.info(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
     return IndexDocument.create(unmappedSource(snapshot.content().body()), approval);
   }
 
