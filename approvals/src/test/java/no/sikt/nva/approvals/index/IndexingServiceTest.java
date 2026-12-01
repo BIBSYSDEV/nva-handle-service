@@ -54,6 +54,12 @@ class IndexingServiceTest {
           """
           {"@context": "https://api.legemiddelverket.no/ctis/context/clinical-trial.json"}\
           """);
+  private static final Content UNMAPPED_CONTENT =
+      Content.create(
+          "application/ld+json",
+          """
+          {"@context": "https://example.org/context.json"}\
+          """);
 
   private IndexingService indexingService;
   private ChangeRepository changeRepository;
@@ -143,7 +149,7 @@ class IndexingServiceTest {
 
   @Test
   void shouldNotRebuildFallbackViewWhileSourceHasNoMapping() throws Exception {
-    var snapshot = givenSnapshotWithIndexDocument();
+    var snapshot = givenSnapshotWithIndexDocument(UNMAPPED_CONTENT);
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
         .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
 
