@@ -8,16 +8,16 @@
     "title": { "@id": "publicTitle", "@type": "xsd:string" },
     "persons":       { "@id": "@included", "@container": "@set" },
     "organizations": { "@id": "trialSite", "@container": "@set" },
-    "name":           { "@id": "departmentName", "@type": "xsd:string" },
-    "firstName":      { "@type": "xsd:string" },
-    "lastName":       { "@type": "xsd:string" },
-    "personId":       { "@id": "nvaPersonId", "@type": "@id" },
-    "organizationId": { "@id": "nvaOrganizationId", "@type": "@id" }
+    "departmentName":    { "@type": "xsd:string" },
+    "firstName":         { "@type": "xsd:string" },
+    "lastName":          { "@type": "xsd:string" },
+    "nvaPersonId":       { "@type": "@id" },
+    "nvaOrganizationId": { "@type": "@id" }
   },
   "@type": "ClinicalTrial",
   "@explicit": true,
   "title": {},
   "handle": {},
-  "persons":       { "@explicit": true, "firstName": {}, "lastName": {}, "personId": {} },
-  "organizations": { "@explicit": true, "name": {}, "organizationId": {} }
+  "persons":       { "@explicit": true, "firstName": {}, "lastName": {}, "nvaPersonId": {} },
+  "organizations": { "@explicit": true, "departmentName": {}, "nvaOrganizationId": {} }
 }

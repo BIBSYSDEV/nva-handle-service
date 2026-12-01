@@ -11,20 +11,20 @@
       "type": "Investigator",
       "firstName": "Ola",
       "lastName": "Nordmann",
-      "personId": "https://api.nva.unit.no/cristin/person/23297"
+      "nvaPersonId": "https://api.nva.unit.no/cristin/person/23297"
     },
     {
       "type": "Investigator",
       "firstName": "Kari",
       "lastName": "Nordmann",
-      "personId": "https://api.nva.unit.no/cristin/person/23298"
+      "nvaPersonId": "https://api.nva.unit.no/cristin/person/23298"
     }
   ],
   "organizations": [
     {
       "type": "TrialSite",
-      "name": "Akershus University Hospital",
-      "organizationId": "https://api.nva.unit.no/cristin/organization/1972.0.0.0"
+      "departmentName": "Akershus University Hospital",
+      "nvaOrganizationId": "https://api.nva.unit.no/cristin/organization/1972.0.0.0"
     }
   ]
 }
