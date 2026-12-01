@@ -68,6 +68,10 @@ class SourceMappingsTest {
         {"@context": "not a uri"}\
         """,
         """
+        {"@context": ["https://api.legemiddelverket.no/ctis/context/clinical-trial.json",
+                      "https://example.org/context.json"]}\
+        """,
+        """
         {"title": "No context"}\
         """
       })

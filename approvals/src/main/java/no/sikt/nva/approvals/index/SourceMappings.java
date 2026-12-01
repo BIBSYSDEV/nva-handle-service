@@ -25,20 +25,24 @@ final class SourceMappings {
   private SourceMappings() {}
 
   static Optional<SourceMapping> find(SourceDocument document) {
-    return contextReferences(document.json().path(CONTEXT_PROPERTY))
-        .flatMap(SourceMappings::mappingOf)
-        .findFirst();
+    var references = contextReferences(document.json().path(CONTEXT_PROPERTY));
+    return MAPPINGS.stream().filter(mapping -> coversAll(mapping, references)).findFirst();
   }
 
-  private static Stream<URI> contextReferences(JsonNode context) {
+  private static List<String> contextReferences(JsonNode context) {
     var references = context.isArray() ? context.valueStream() : Stream.of(context);
-    return references
-        .filter(JsonNode::isTextual)
-        .map(JsonNode::textValue)
-        .flatMap(reference -> attempt(() -> URI.create(reference)).toOptional().stream());
+    return references.filter(JsonNode::isTextual).map(JsonNode::textValue).toList();
   }
 
-  private static Stream<SourceMapping> mappingOf(URI context) {
-    return MAPPINGS.stream().filter(mapping -> mapping.contexts().contains(context));
+  private static boolean coversAll(SourceMapping mapping, List<String> references) {
+    return !references.isEmpty()
+        && references.stream().allMatch(reference -> isContextOf(mapping, reference));
+  }
+
+  private static boolean isContextOf(SourceMapping mapping, String reference) {
+    return attempt(() -> URI.create(reference))
+        .toOptional()
+        .filter(mapping.contexts()::contains)
+        .isPresent();
   }
 }
