@@ -45,11 +45,15 @@ final class SchemaOrgReader {
   }
 
   private static Optional<String> firstValueOf(String body, String property) {
-    return expand(body).stream()
-        .flatMap(SchemaOrgReader::nodes)
+    return expand(body).flatMap(SchemaOrgReader::singleRootNode).stream()
         .flatMap(node -> valuesOf(node, property))
         .filter(StringUtils::isNotBlank)
         .findFirst();
+  }
+
+  private static Optional<JsonObject> singleRootNode(JsonArray expanded) {
+    var nodes = nodes(expanded).toList();
+    return nodes.size() == 1 ? Optional.of(nodes.getFirst()) : Optional.empty();
   }
 
   private static Optional<JsonArray> expand(String body) {

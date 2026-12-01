@@ -83,4 +83,26 @@ class FallbackSourceReaderTest {
   void shouldNotReadMissingBlankOrStructuredIdentifier(String body) {
     assertTrue(FallbackSourceReader.identifier(body).isEmpty());
   }
+
+  @Test
+  void shouldPreferSchemaOrgValuesOverPropertyNames() {
+    var body =
+        """
+        {"@context": "https://schema.org", "name": "Schema.org name",
+         "title": "Heuristic title", "identifier": "schema-org-identifier"}\
+        """;
+
+    assertEquals(Optional.of("Schema.org name"), FallbackSourceReader.title(body));
+    assertEquals(Optional.of("schema-org-identifier"), FallbackSourceReader.identifier(body));
+  }
+
+  @Test
+  void shouldUsePropertyNamesWhenSchemaOrgSourceHasNoName() {
+    var body =
+        """
+        {"@context": "https://schema.org", "title": "Expected title"}\
+        """;
+
+    assertEquals(Optional.of(EXPECTED_TITLE), FallbackSourceReader.title(body));
+  }
 }
