@@ -13,16 +13,16 @@ import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
 import java.io.StringReader;
 import java.net.URI;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Stream;
 import nva.commons.core.StringUtils;
 import nva.commons.core.ioutils.IoUtils;
 
 final class SchemaOrgReader {
 
-  private static final Set<String> SCHEMA_ORG_NAMESPACES =
-      Set.of("http://schema.org/", "https://schema.org/");
+  private static final List<String> SCHEMA_ORG_NAMESPACES =
+      List.of("https://schema.org/", "http://schema.org/");
   private static final String NAME_PROPERTY = "name";
   private static final String IDENTIFIER_PROPERTY = "identifier";
   private static final String VALUE_KEYWORD = "@value";
