@@ -2,6 +2,7 @@ package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.IndexFraming.fromJson;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
+import static no.sikt.nva.approvals.index.SourceFramer.isEmpty;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
 
@@ -16,6 +17,8 @@ public class IndexDocumentGenerator {
 
   private static final String EMPTY_SNAPSHOT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE = "Framing failed for approval %s";
+  private static final String NOTHING_FRAMED_MESSAGE =
+      "Source of approval %s has nothing to index for its mapping";
   private static final String NOT_JSON_OBJECT_MESSAGE =
       "Snapshot content of approval %s is not a JSON object";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
@@ -38,18 +41,23 @@ public class IndexDocumentGenerator {
                         NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
     var mapping = SourceMappings.find(document);
     if (mapping.isPresent()) {
-      return framedIndexDocument(snapshot, mapping.get(), approval);
+      return framedIndexDocument(snapshot, document, mapping.get(), approval);
     }
     LOGGER.info(NO_SOURCE_MAPPING_MESSAGE, snapshot.approvalIdentifier());
     return IndexDocument.create(UNMAPPED_SOURCE, approval);
   }
 
   private static IndexDocument framedIndexDocument(
-      SourceSnapshot snapshot, SourceMapping mapping, Approval approval)
+      SourceSnapshot snapshot, SourceDocument document, SourceMapping mapping, Approval approval)
       throws IndexDocumentGeneratorException {
-    return attempt(() -> frame(snapshot.content().body(), mapping, mapping.indexFrame()))
-        .map(jsonObject -> fromJson(jsonObject.toString()))
-        .map(indexFraming -> IndexDocument.create(indexFraming, approval))
+    var framed =
+        attempt(() -> frame(document, mapping, mapping.indexFrame()))
+            .orElseThrow(failure -> framingException(snapshot, failure));
+    if (isEmpty(framed)) {
+      throw new IndexDocumentGeneratorException(
+          NOTHING_FRAMED_MESSAGE.formatted(snapshot.approvalIdentifier()));
+    }
+    return attempt(() -> IndexDocument.create(fromJson(framed.toString()), approval))
         .orElseThrow(failure -> framingException(snapshot, failure));
   }
 

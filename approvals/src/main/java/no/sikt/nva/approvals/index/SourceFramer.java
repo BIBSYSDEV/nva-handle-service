@@ -12,15 +12,28 @@ import nva.commons.core.ioutils.IoUtils;
 
 final class SourceFramer {
 
+  private static final String CONTEXT_KEYWORD = "@context";
+  private static final String GRAPH_KEYWORD = "@graph";
+
   private SourceFramer() {}
 
   static boolean isMissingContent(SourceSnapshot snapshot) {
     return Optional.ofNullable(snapshot.content()).map(Content::body).isEmpty();
   }
 
-  static JsonObject frame(String body, SourceMapping mapping, Document frame) throws JsonLdError {
-    return JsonLd.frame(JsonDocument.of(IoUtils.stringToStream(body)), frame)
+  static JsonObject frame(SourceDocument document, SourceMapping mapping, Document frame)
+      throws JsonLdError {
+    return JsonLd.frame(JsonDocument.of(IoUtils.stringToStream(document.body())), frame)
         .loader(mapping::loadContext)
         .get();
+  }
+
+  static boolean isEmpty(JsonObject framed) {
+    return framed.entrySet().stream()
+        .allMatch(
+            property ->
+                CONTEXT_KEYWORD.equals(property.getKey())
+                    || GRAPH_KEYWORD.equals(property.getKey())
+                        && property.getValue().asJsonArray().isEmpty());
   }
 }

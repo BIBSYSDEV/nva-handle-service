@@ -6,6 +6,7 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithCont
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -112,7 +113,7 @@ class IndexDocumentGeneratorTest {
   }
 
   @Test
-  void shouldThrowIndexDocumentGeneratorExceptionWhenFramingOfMappedSourceFails() {
+  void shouldThrowIndexDocumentGeneratorExceptionWhenFramingOfMappedSourceFindsNothing() {
     var body =
         """
         {"@context": "https://api.legemiddelverket.no/ctis/context/clinical-trial.json",
@@ -120,8 +121,11 @@ class IndexDocumentGeneratorTest {
         """;
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
 
-    assertThrows(
-        IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
+    var exception =
+        assertThrows(
+            IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
+
+    assertThat(exception.getMessage(), containsString("has nothing to index for its mapping"));
   }
 
   private static Content clinicalTrialContent() {

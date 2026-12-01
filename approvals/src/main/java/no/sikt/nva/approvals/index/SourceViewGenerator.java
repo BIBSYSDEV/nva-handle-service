@@ -57,15 +57,16 @@ public class SourceViewGenerator {
                         NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
     var mapping = SourceMappings.find(document);
     if (mapping.isPresent()) {
-      return framedView(snapshot, mapping.get());
+      return framedView(snapshot, document, mapping.get());
     }
     throw new SourceViewGeneratorException(
         NO_VIEW_WITHOUT_MAPPING_MESSAGE.formatted(snapshot.approvalIdentifier()));
   }
 
-  private static SourceView framedView(SourceSnapshot snapshot, SourceMapping mapping)
+  private static SourceView framedView(
+      SourceSnapshot snapshot, SourceDocument document, SourceMapping mapping)
       throws SourceViewGeneratorException {
-    return attempt(() -> frame(snapshot.content().body(), mapping, mapping.viewFrame()))
+    return attempt(() -> frame(document, mapping, mapping.viewFrame()))
         .map(framed -> (ObjectNode) JsonUtils.dtoObjectMapper.readTree(framed.toString()))
         .map(SourceViewGenerator::withStatusesAsList)
         .map(SourceViewGenerator::withAgentIdentifiers)
