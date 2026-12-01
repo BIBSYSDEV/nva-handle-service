@@ -9,8 +9,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.Approval;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
+import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
+import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
 import no.sikt.nva.approvals.utils.OrganizationIdentifier;
 import no.sikt.nva.approvals.utils.PersonIdentifier;
 
@@ -26,23 +26,23 @@ public record IndexDocument(
 
   private static final String APPROVAL = "Approval";
 
-  public static IndexDocument create(FramedClinicalTrial trial, Approval approval) {
+  public static IndexDocument create(FramedSource source, Approval approval) {
     var identifier = approval.identifier();
     var identifiers = getIdentifiers(approval);
     var handle = approval.handle().identifier();
-    var display = new Display(approval.identifier(), handle, trial.title(), identifiers);
+    var display = new Display(approval.identifier(), handle, source.title(), identifiers);
     var searchableIdentifiers = getSearchableIdentifiers(identifiers);
-    var persons = getPersons(trial);
-    var organizations = getOrganizations(trial);
+    var persons = getPersons(source);
+    var organizations = getOrganizations(source);
     return new IndexDocument(
         identifier,
         handle,
-        trial.title(),
+        source.title(),
         persons,
         organizations,
         searchableIdentifiers,
         display,
-        getFreeText(identifier, handle, trial.title(), persons, organizations, identifiers));
+        getFreeText(identifier, handle, source.title(), persons, organizations, identifiers));
   }
 
   private static Set<String> getFreeText(
@@ -77,30 +77,30 @@ public record IndexDocument(
         .collect(Collectors.toSet());
   }
 
-  private static Set<Organization> getOrganizations(FramedClinicalTrial trial) {
-    return trial.organizations().stream()
+  private static Set<Organization> getOrganizations(FramedSource source) {
+    return source.organizations().stream()
         .map(IndexDocument::toOrganization)
         .collect(Collectors.toSet());
   }
 
-  private static Organization toOrganization(TrialSite trialSite) {
-    return Optional.ofNullable(trialSite.id())
+  private static Organization toOrganization(SourceOrganization organization) {
+    return Optional.ofNullable(organization.id())
         .map(OrganizationIdentifier::fromUri)
         .map(OrganizationIdentifier::value)
-        .map(id -> new Organization(id, trialSite.name()))
-        .orElse(new Organization(null, trialSite.name()));
+        .map(id -> new Organization(id, organization.name()))
+        .orElse(new Organization(null, organization.name()));
   }
 
-  private static Set<Person> getPersons(FramedClinicalTrial trial) {
-    return trial.persons().stream().map(IndexDocument::toPerson).collect(Collectors.toSet());
+  private static Set<Person> getPersons(FramedSource source) {
+    return source.persons().stream().map(IndexDocument::toPerson).collect(Collectors.toSet());
   }
 
-  private static Person toPerson(Investigator investigator) {
-    return Optional.ofNullable(investigator.id())
+  private static Person toPerson(SourcePerson person) {
+    return Optional.ofNullable(person.id())
         .map(PersonIdentifier::fromUri)
         .map(PersonIdentifier::value)
-        .map(id -> new Person(id, investigator.name()))
-        .orElse(new Person(null, investigator.name()));
+        .map(id -> new Person(id, person.name()))
+        .orElse(new Person(null, person.name()));
   }
 
   record Person(String id, String name) {}

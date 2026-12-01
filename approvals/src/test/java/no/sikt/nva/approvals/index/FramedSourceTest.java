@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.URI;
 import java.nio.file.Path;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
+import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
+import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
 import nva.commons.core.ioutils.IoUtils;
 import org.junit.jupiter.api.Test;
 
-class FramedClinicalTrialTest {
+class FramedSourceTest {
 
   private static final URI FIRST_INVESTIGATOR_ID =
       URI.create("https://api.nva.unit.no/cristin/person/23297");
@@ -28,44 +28,43 @@ class FramedClinicalTrialTest {
       IoUtils.stringFromResources(Path.of(FRAMED_TRIAL));
 
   @Test
-  void shouldParseTitleFromFramedClinicalTrial() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+  void shouldParseTitleFromFramedSource() {
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertEquals(CLINICAL_TRIAL_TITLE, trial.title());
   }
 
   @Test
   void shouldParseInvestigatorsAsPersons() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.persons(),
         containsInAnyOrder(
-            new Investigator(FIRST_INVESTIGATOR_ID, "Ola", "Nordmann"),
-            new Investigator(SECOND_INVESTIGATOR_ID, "Kari", "Nordmann")));
+            new SourcePerson(FIRST_INVESTIGATOR_ID, "Ola", "Nordmann"),
+            new SourcePerson(SECOND_INVESTIGATOR_ID, "Kari", "Nordmann")));
   }
 
   @Test
   void shouldComposeInvestigatorNameFromFirstAndLastName() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
-        trial.persons().stream().map(Investigator::name).toList(),
+        trial.persons().stream().map(SourcePerson::name).toList(),
         containsInAnyOrder("Ola Nordmann", "Kari Nordmann"));
   }
 
   @Test
   void shouldParseTrialSitesAsOrganizations() {
-    var trial = FramedClinicalTrial.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.organizations(),
-        contains(new TrialSite(TRIAL_SITE_ID, "Akershus University Hospital")));
+        contains(new SourceOrganization(TRIAL_SITE_ID, "Akershus University Hospital")));
   }
 
   @Test
-  void shouldThrowIllegalArgumentExceptionWhenJsonIsNotFramedClinicalTrial() {
-    assertThrows(
-        IllegalArgumentException.class, () -> FramedClinicalTrial.fromJson(randomString()));
+  void shouldThrowIllegalArgumentExceptionWhenJsonIsNotFramedSource() {
+    assertThrows(IllegalArgumentException.class, () -> FramedSource.fromJson(randomString()));
   }
 }
