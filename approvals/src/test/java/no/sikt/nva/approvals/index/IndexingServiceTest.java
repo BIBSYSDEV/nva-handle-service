@@ -285,6 +285,7 @@ class IndexingServiceTest {
     var logRecorder = LogRecorder.forClass(IndexingService.class);
     var snapshot = givenSnapshotWithIndexDocument(UNMAPPED_CONTENT);
     when(sourceViewGenerator.generate(snapshot)).thenReturn(fallbackView());
+    when(sourceViewRepository.save(any())).thenReturn(true);
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
         .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
 
