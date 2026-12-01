@@ -119,12 +119,11 @@ public class IndexingService {
   }
 
   private void saveSourceView(SourceViewUpdate update) {
-    if (update.view() instanceof BasicSourceView) {
-      LOGGER.warn(
-          NO_SOURCE_MAPPING_MESSAGE, update.approvalIdentifier(), update.snapshotIdentifier());
-    }
     if (!sourceViewRepository.save(update)) {
       LOGGER.warn(SOURCE_VIEW_REJECTED_MESSAGE, update.approvalIdentifier());
+    } else if (update.view() instanceof BasicSourceView) {
+      LOGGER.warn(
+          NO_SOURCE_MAPPING_MESSAGE, update.approvalIdentifier(), update.snapshotIdentifier());
     }
   }
 

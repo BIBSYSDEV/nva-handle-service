@@ -242,6 +242,7 @@ class IndexingServiceTest {
     var logRecorder = LogRecorder.forClass(IndexingService.class);
     var snapshot = givenSnapshotWithIndexDocument();
     when(sourceViewGenerator.generate(snapshot)).thenReturn(fallbackView());
+    when(sourceViewRepository.save(any())).thenReturn(true);
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
@@ -253,8 +254,23 @@ class IndexingServiceTest {
       throws Exception {
     var logRecorder = LogRecorder.forClass(IndexingService.class);
     var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(snapshot)).thenReturn(fallbackView());
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
         .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifyNoInteractions(sourceViewGenerator);
+    assertThat(logRecorder.asString(), not(containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN)));
+  }
+
+  @Test
+  void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsNotSaved()
+      throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(snapshot)).thenReturn(fallbackView());
+    when(sourceViewRepository.save(any())).thenReturn(false);
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
