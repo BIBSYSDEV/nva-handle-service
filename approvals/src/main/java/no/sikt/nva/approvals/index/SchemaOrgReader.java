@@ -8,6 +8,7 @@ import com.apicatalog.jsonld.JsonLdErrorCode;
 import com.apicatalog.jsonld.document.Document;
 import com.apicatalog.jsonld.document.JsonDocument;
 import jakarta.json.JsonArray;
+import jakarta.json.JsonNumber;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
@@ -71,13 +72,19 @@ final class SchemaOrgReader {
   }
 
   private static Stream<String> valuesOf(JsonObject node, String property) {
-    return Stream.of(SCHEMA_ORG_NAMESPACE + property)
-        .filter(node::containsKey)
-        .flatMap(iri -> node.getJsonArray(iri).stream())
+    return Optional.ofNullable(node.getJsonArray(SCHEMA_ORG_NAMESPACE + property)).stream()
+        .flatMap(JsonArray::stream)
         .filter(value -> value.getValueType() == JsonValue.ValueType.OBJECT)
-        .map(JsonValue::asJsonObject)
-        .filter(value -> value.get(VALUE_KEYWORD) instanceof JsonString)
-        .map(value -> value.getString(VALUE_KEYWORD));
+        .map(value -> value.asJsonObject().get(VALUE_KEYWORD))
+        .flatMap(SchemaOrgReader::literalText);
+  }
+
+  private static Stream<String> literalText(JsonValue literal) {
+    return switch (literal) {
+      case JsonString text -> Stream.of(text.getString());
+      case JsonNumber number -> Stream.of(number.toString());
+      case null, default -> Stream.empty();
+    };
   }
 
   private static Document loadSchemaOrgContext(URI context) throws JsonLdError {

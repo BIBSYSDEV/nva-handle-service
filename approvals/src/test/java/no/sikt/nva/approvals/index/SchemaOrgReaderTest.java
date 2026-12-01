@@ -38,6 +38,20 @@ class SchemaOrgReaderTest {
   @ValueSource(
       strings = {
         """
+        {"@context": "https://schema.org", "identifier": 12345}\
+        """,
+        """
+        {"@context": "https://schema.org", "identifier": [12345]}\
+        """
+      })
+  void shouldReadNumericIdentifierOfSchemaOrgSource(String body) {
+    assertEquals(Optional.of("12345"), identifier(body));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        """
         {"@context": "https://example.org/context.json", "name": "Unknown vocabulary"}\
         """,
         """
