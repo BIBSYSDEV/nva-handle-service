@@ -11,6 +11,7 @@ import static no.sikt.nva.approvals.utils.UriConstants.viewId;
 import static nva.commons.apigateway.MediaTypes.APPLICATION_JSON_LD;
 
 import com.amazonaws.services.lambda.runtime.Context;
+import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
@@ -75,7 +76,8 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
             .fetchStoredView(getApprovalIdentifier(requestInfo))
             .orElseThrow(() -> new NotFoundException(VIEW_NOT_FOUND_MESSAGE));
     var entityTag =
-        EntityTag.forVersionAndRevision(storedView.snapshotIdentifier(), storedView.viewVersion());
+        EntityTag.forVersionRevisionAndKind(
+            storedView.snapshotIdentifier(), storedView.viewVersion(), viewType(storedView));
     addAdditionalHeaders(() -> Map.of(HttpHeaders.ETAG, entityTag));
     return EntityTag.isMatchedByIfNoneMatch(requestInfo, entityTag)
         ? NOT_MODIFIED_BODY
@@ -96,6 +98,10 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
     response.put(WAS_DERIVED_FROM_FIELD, derivedFrom(storedView));
     response.setAll(withAgentIds(view));
     return response;
+  }
+
+  private static String viewType(StoredSourceView storedView) {
+    return storedView.view().getClass().getAnnotation(JsonTypeName.class).value();
   }
 
   private String derivedFrom(StoredSourceView storedView) {

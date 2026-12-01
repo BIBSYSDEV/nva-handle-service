@@ -828,10 +828,10 @@ paths:
           content:
             application/ld+json:
               schema:
-                $ref: "#/components/schemas/ClinicalTrialView"
+                $ref: "#/components/schemas/SourceView"
             application/json:
               schema:
-                $ref: "#/components/schemas/ClinicalTrialView"
+                $ref: "#/components/schemas/SourceView"
         "304":
           description: Not Modified - the `If-None-Match` matches the current `ETag`. No body.
           headers:
@@ -1289,6 +1289,49 @@ components:
             value: "123456"
         source: https://example.com/source/12345
         handle: https://hdl.handle.net/11250.1/98765
+    SourceView:
+      oneOf:
+        - $ref: "#/components/schemas/ClinicalTrialView"
+        - $ref: "#/components/schemas/BasicSourceView"
+      discriminator:
+        propertyName: type
+    BasicSourceView:
+      type: object
+      description: >-
+        View of a source that has no mapping, holding only the fields every view has, read from the
+        top level of the source when found
+      required:
+        - type
+        - id
+        - wasDerivedFrom
+      properties:
+        "@context":
+          type: string
+          format: uri
+          description: Versioned JSON-LD context URI for this resource
+        type:
+          type: string
+          enum: [BasicSourceView]
+        id:
+          type: string
+          format: uri
+          description: URI of this view
+        wasDerivedFrom:
+          type: string
+          format: uri
+          description: URI of the source snapshot the view was built from, a change of the approval
+        identifier:
+          type: string
+          description: Identifier of the resource at the source
+        title:
+          type: string
+      example:
+        "@context": https://api.nva.unit.no/approval/context/v1
+        type: BasicSourceView
+        id: https://api.nva.unit.no/approval/6ff5f1b5-97c1-40f0-86ad-2cbd9006eee2/view
+        wasDerivedFrom: https://api.nva.unit.no/approval/6ff5f1b5-97c1-40f0-86ad-2cbd9006eee2/change/0190a6f1d2c3-6b1e4c5a-1f2d-4e8a-9b3c-2d4e6f8a0b1c
+        identifier: 2023-510166-27-01
+        title: A study of diabetes
     ClinicalTrialView:
       type: object
       description: Landing page view of a clinical trial from CTIS

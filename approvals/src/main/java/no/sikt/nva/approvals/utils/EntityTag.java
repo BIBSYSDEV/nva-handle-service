@@ -25,8 +25,9 @@ public final class EntityTag {
     return "\"%s\"".formatted(version);
   }
 
-  public static String forVersionAndRevision(SortableIdentifier version, int revision) {
-    return "\"%s%s%d\"".formatted(version, PART_SEPARATOR, revision);
+  public static String forVersionRevisionAndKind(
+      SortableIdentifier version, int revision, String kind) {
+    return "\"%s%s%d%s%s\"".formatted(version, PART_SEPARATOR, revision, PART_SEPARATOR, kind);
   }
 
   public static boolean isMatchedByIfNoneMatch(RequestInfo requestInfo, String entityTag) {

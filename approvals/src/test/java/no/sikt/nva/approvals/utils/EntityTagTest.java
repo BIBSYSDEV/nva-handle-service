@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 class EntityTagTest {
 
   private static final int REVISION = 1;
+  private static final String KIND = "ClinicalTrialView";
 
   @Test
   void shouldReadVersionFromEntityTagWithoutRevision() {
@@ -21,7 +22,7 @@ class EntityTagTest {
   void shouldNotReadVersionFromEntityTagWithRevision() {
     var version = SortableIdentifier.next();
 
-    var entityTag = EntityTag.forVersionAndRevision(version, REVISION);
+    var entityTag = EntityTag.forVersionRevisionAndKind(version, REVISION, KIND);
 
     assertEquals(Optional.empty(), EntityTag.toVersion(entityTag));
   }
