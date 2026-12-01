@@ -9,8 +9,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.Approval;
-import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
-import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
+import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
+import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import no.sikt.nva.approvals.utils.OrganizationIdentifier;
 import no.sikt.nva.approvals.utils.PersonIdentifier;
 
@@ -26,7 +26,7 @@ public record IndexDocument(
 
   private static final String APPROVAL = "Approval";
 
-  public static IndexDocument create(FramedSource source, Approval approval) {
+  public static IndexDocument create(IndexFraming source, Approval approval) {
     var identifier = approval.identifier();
     var identifiers = getIdentifiers(approval);
     var handle = approval.handle().identifier();
@@ -77,7 +77,7 @@ public record IndexDocument(
         .collect(Collectors.toSet());
   }
 
-  private static Set<Organization> getOrganizations(FramedSource source) {
+  private static Set<Organization> getOrganizations(IndexFraming source) {
     return source.organizations().stream()
         .map(IndexDocument::toOrganization)
         .collect(Collectors.toSet());
@@ -91,7 +91,7 @@ public record IndexDocument(
         .orElse(new Organization(null, organization.name()));
   }
 
-  private static Set<Person> getPersons(FramedSource source) {
+  private static Set<Person> getPersons(IndexFraming source) {
     return source.persons().stream().map(IndexDocument::toPerson).collect(Collectors.toSet());
   }
 

@@ -14,10 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.net.URI;
 import java.util.Set;
-import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
-import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
+import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
+import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +32,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithIdentifierOfApproval() {
     var approval = randomApproval(randomHandle());
 
-    var indexDocument = IndexDocument.create(framedSource(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertEquals(approval.identifier(), indexDocument.identifier());
   }
@@ -41,7 +41,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithHandleOfApproval() {
     var handle = randomHandle();
 
-    var indexDocument = IndexDocument.create(framedSource(), randomApproval(handle));
+    var indexDocument = IndexDocument.create(indexFraming(), randomApproval(handle));
 
     assertEquals(handle.identifier(), indexDocument.handle());
   }
@@ -51,7 +51,7 @@ class IndexDocumentTest {
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(randomHandle(), namedIdentifier);
 
-    var indexDocument = IndexDocument.create(framedSource(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(
         indexDocument.identifiers(),
@@ -59,8 +59,8 @@ class IndexDocumentTest {
   }
 
   @Test
-  void shouldCreateIndexDocumentWithTitleOfFramedSource() {
-    var source = framedSource();
+  void shouldCreateIndexDocumentWithTitleOfIndexFraming() {
+    var source = indexFraming();
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
@@ -71,7 +71,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithPersonsOfSource() {
     var personIdentifier = randomString();
     var person = sourcePerson(personIdentifier);
-    var source = new FramedSource(randomString(), Set.of(person), Set.of());
+    var source = new IndexFraming(randomString(), Set.of(person), Set.of());
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
@@ -84,7 +84,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithOrganizationsOfSource() {
     var organizationIdentifier = randomString();
     var organization = sourceOrganization(organizationIdentifier);
-    var source = new FramedSource(randomString(), Set.of(), Set.of(organization));
+    var source = new IndexFraming(randomString(), Set.of(), Set.of(organization));
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
@@ -98,7 +98,7 @@ class IndexDocumentTest {
     var handle = randomHandle();
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(handle, namedIdentifier);
-    var source = framedSource();
+    var source = indexFraming();
 
     var indexDocument = IndexDocument.create(source, approval);
 
@@ -116,7 +116,7 @@ class IndexDocumentTest {
   void shouldAddApprovalIdentifierToFreeText() {
     var approval = randomApproval(randomHandle());
 
-    var indexDocument = IndexDocument.create(framedSource(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(indexDocument.freeText(), hasItem(approval.identifier().toString()));
   }
@@ -125,14 +125,14 @@ class IndexDocumentTest {
   void shouldAddHandleToFreeText() {
     var handle = randomHandle();
 
-    var indexDocument = IndexDocument.create(framedSource(), randomApproval(handle));
+    var indexDocument = IndexDocument.create(indexFraming(), randomApproval(handle));
 
     assertThat(indexDocument.freeText(), hasItem(handle.identifier()));
   }
 
   @Test
   void shouldAddTitleToFreeText() {
-    var source = framedSource();
+    var source = indexFraming();
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
@@ -141,7 +141,7 @@ class IndexDocumentTest {
 
   @Test
   void shouldAddPersonNameToFreeText() {
-    var source = framedSource();
+    var source = indexFraming();
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
@@ -152,7 +152,7 @@ class IndexDocumentTest {
   void shouldAddPersonIdentifierToFreeText() {
     var personIdentifier = randomString();
     var source =
-        new FramedSource(
+        new IndexFraming(
             randomString(),
             Set.of(sourcePerson(personIdentifier)),
             Set.of(sourceOrganization(randomString())));
@@ -164,7 +164,7 @@ class IndexDocumentTest {
 
   @Test
   void shouldAddOrganizationNameToFreeText() {
-    var source = framedSource();
+    var source = indexFraming();
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
@@ -175,7 +175,7 @@ class IndexDocumentTest {
   void shouldAddOrganizationIdentifierToFreeText() {
     var organizationIdentifier = randomString();
     var source =
-        new FramedSource(
+        new IndexFraming(
             randomString(),
             Set.of(sourcePerson(randomString())),
             Set.of(sourceOrganization(organizationIdentifier)));
@@ -190,7 +190,7 @@ class IndexDocumentTest {
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(randomHandle(), namedIdentifier);
 
-    var indexDocument = IndexDocument.create(framedSource(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(indexDocument.freeText(), hasItem(namedIdentifier.value()));
   }
@@ -200,7 +200,7 @@ class IndexDocumentTest {
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(randomHandle(), namedIdentifier);
 
-    var indexDocument = IndexDocument.create(framedSource(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(indexDocument.freeText(), hasItem(namedIdentifier.name()));
   }
@@ -209,7 +209,7 @@ class IndexDocumentTest {
   void shouldNotRepeatSameValuesInFreeText() {
     var sharedName = randomString();
     var source =
-        new FramedSource(
+        new IndexFraming(
             randomString(),
             Set.of(sourcePerson(randomString())),
             Set.of(
@@ -224,7 +224,7 @@ class IndexDocumentTest {
   @Test
   void shouldNotAddMissingOrganizationIdentifierToFreeText() {
     var source =
-        new FramedSource(
+        new IndexFraming(
             randomString(),
             Set.of(sourcePerson(randomString())),
             Set.of(new SourceOrganization(null, randomString())));
@@ -234,8 +234,8 @@ class IndexDocumentTest {
     assertThat(indexDocument.freeText(), not(hasItem(nullValue())));
   }
 
-  private static FramedSource framedSource() {
-    return new FramedSource(
+  private static IndexFraming indexFraming() {
+    return new IndexFraming(
         randomString(),
         Set.of(sourcePerson(randomString())),
         Set.of(sourceOrganization(randomString())));

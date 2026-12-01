@@ -7,14 +7,14 @@ import java.net.URI;
 import java.util.Set;
 import no.unit.nva.commons.json.JsonUtils;
 
-public record FramedSource(
+public record IndexFraming(
     String title, Set<SourcePerson> persons, Set<SourceOrganization> organizations) {
 
   private static final String PARSING_INDEX_DOCUMENT_MESSAGE =
-      "Failed to parse FramedSource from json";
+      "Failed to parse IndexFraming from json";
 
-  public static FramedSource fromJson(String json) {
-    return attempt(() -> JsonUtils.dtoObjectMapper.readValue(json, FramedSource.class))
+  public static IndexFraming fromJson(String json) {
+    return attempt(() -> JsonUtils.dtoObjectMapper.readValue(json, IndexFraming.class))
         .orElseThrow(failure -> new IllegalArgumentException(PARSING_INDEX_DOCUMENT_MESSAGE));
   }
 

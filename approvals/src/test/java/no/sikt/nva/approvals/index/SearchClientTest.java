@@ -18,11 +18,11 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
-import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
-import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import no.sikt.nva.approvals.index.IndexDocument.Organization;
 import no.sikt.nva.approvals.index.IndexDocument.Person;
+import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
+import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import nva.commons.core.StringUtils;
 import nva.commons.core.paths.UriWrapper;
 import org.apache.hc.core5.http.HttpHost;
@@ -365,7 +365,7 @@ class SearchClientTest {
     client.index(
         List.of(
             IndexDocument.create(
-                randomFramedSource(),
+                randomIndexFraming(),
                 randomApproval(
                     List.of(
                         new NamedIdentifier(first.name(), first.value()),
@@ -441,7 +441,7 @@ class SearchClientTest {
 
   private static IndexDocument documentWithFirstName(String firstName) {
     var source =
-        new FramedSource(
+        new IndexFraming(
             randomString(),
             Set.of(new SourcePerson(cristinUri("person"), firstName, SHARED_LAST_NAME)),
             Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
@@ -512,11 +512,11 @@ class SearchClientTest {
   }
 
   private static IndexDocument randomIndexDocument() {
-    return IndexDocument.create(randomFramedSource(), randomApproval(randomHandle()));
+    return IndexDocument.create(randomIndexFraming(), randomApproval(randomHandle()));
   }
 
-  private static FramedSource randomFramedSource() {
-    return new FramedSource(
+  private static IndexFraming randomIndexFraming() {
+    return new IndexFraming(
         randomString(),
         Set.of(new SourcePerson(cristinUri("person"), randomString(), randomString())),
         Set.of(new SourceOrganization(cristinUri("organization"), randomString())));

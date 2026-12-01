@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.URI;
 import java.nio.file.Path;
-import no.sikt.nva.approvals.index.FramedSource.SourceOrganization;
-import no.sikt.nva.approvals.index.FramedSource.SourcePerson;
+import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
+import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import nva.commons.core.ioutils.IoUtils;
 import org.junit.jupiter.api.Test;
 
-class FramedSourceTest {
+class IndexFramingTest {
 
   private static final URI FIRST_INVESTIGATOR_ID =
       URI.create("https://api.nva.unit.no/cristin/person/23297");
@@ -28,15 +28,15 @@ class FramedSourceTest {
       IoUtils.stringFromResources(Path.of(FRAMED_TRIAL));
 
   @Test
-  void shouldParseTitleFromFramedSource() {
-    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
+  void shouldParseTitleFromIndexFraming() {
+    var trial = IndexFraming.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertEquals(CLINICAL_TRIAL_TITLE, trial.title());
   }
 
   @Test
   void shouldParseInvestigatorsAsPersons() {
-    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = IndexFraming.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.persons(),
@@ -47,7 +47,7 @@ class FramedSourceTest {
 
   @Test
   void shouldComposeInvestigatorNameFromFirstAndLastName() {
-    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = IndexFraming.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.persons().stream().map(SourcePerson::name).toList(),
@@ -56,7 +56,7 @@ class FramedSourceTest {
 
   @Test
   void shouldParseTrialSitesAsOrganizations() {
-    var trial = FramedSource.fromJson(FRAMED_CLINICAL_TRIAL);
+    var trial = IndexFraming.fromJson(FRAMED_CLINICAL_TRIAL);
 
     assertThat(
         trial.organizations(),
@@ -64,7 +64,7 @@ class FramedSourceTest {
   }
 
   @Test
-  void shouldThrowIllegalArgumentExceptionWhenJsonIsNotFramedSource() {
-    assertThrows(IllegalArgumentException.class, () -> FramedSource.fromJson(randomString()));
+  void shouldThrowIllegalArgumentExceptionWhenJsonIsNotIndexFraming() {
+    assertThrows(IllegalArgumentException.class, () -> IndexFraming.fromJson(randomString()));
   }
 }

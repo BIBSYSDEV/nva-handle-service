@@ -1,6 +1,6 @@
 package no.sikt.nva.approvals.index;
 
-import static no.sikt.nva.approvals.index.FramedSource.fromJson;
+import static no.sikt.nva.approvals.index.IndexFraming.fromJson;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
 
@@ -25,7 +25,7 @@ public class IndexDocumentGenerator {
     }
     return attempt(() -> FRAMER.frame(snapshot.content().body()))
         .map(jsonObject -> fromJson(jsonObject.toString()))
-        .map(framedSource -> IndexDocument.create(framedSource, approval))
+        .map(indexFraming -> IndexDocument.create(indexFraming, approval))
         .orElseThrow(failure -> framingException(snapshot, failure));
   }
 
