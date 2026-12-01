@@ -11,7 +11,6 @@ import static no.sikt.nva.approvals.utils.UriConstants.viewId;
 import static nva.commons.apigateway.MediaTypes.APPLICATION_JSON_LD;
 
 import com.amazonaws.services.lambda.runtime.Context;
-import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
@@ -101,7 +100,7 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
   }
 
   private static String viewType(StoredSourceView storedView) {
-    return storedView.view().getClass().getAnnotation(JsonTypeName.class).value();
+    return JsonUtils.dtoObjectMapper.valueToTree(storedView.view()).path(TYPE_FIELD).asText();
   }
 
   private String derivedFrom(StoredSourceView storedView) {

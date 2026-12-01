@@ -130,14 +130,25 @@ class FetchApprovalViewHandlerTest {
 
   @Test
   void shouldNotReturnNotModifiedWhenFallbackViewOfSameSnapshotIsReplaced() throws IOException {
-    var storedView = givenStoredView();
+    var mappedView = givenStoredView();
+    var fallbackView =
+        new StoredSourceView(
+            mappedView.approvalIdentifier(),
+            mappedView.snapshotIdentifier(),
+            VIEW_VERSION,
+            new BasicSourceView(randomString(), randomString()),
+            SAVED,
+            SAVED);
+    when(sourceViewService.fetchStoredView(mappedView.approvalIdentifier()))
+        .thenReturn(Optional.of(fallbackView), Optional.of(mappedView));
     var fallbackEntityTag =
-        "\"%s.%d.%s\"".formatted(storedView.snapshotIdentifier(), VIEW_VERSION, "BasicSourceView");
+        send(request(mappedView.approvalIdentifier(), Map.of())).getHeaders().get(HttpHeaders.ETAG);
+    output.reset();
 
     var response =
         send(
             request(
-                storedView.approvalIdentifier(),
+                mappedView.approvalIdentifier(),
                 Map.of(HttpHeaders.IF_NONE_MATCH, fallbackEntityTag)));
 
     assertEquals(HTTP_OK, response.getStatusCode());
