@@ -2,6 +2,7 @@ package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
+import static no.sikt.nva.approvals.index.SourceFramer.isNotJsonObject;
 import static nva.commons.core.attempt.Try.attempt;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -27,6 +28,8 @@ public class SourceViewGenerator {
   private static final String EMPTY_CONTENT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE =
       "Could not create source view for approval %s";
+  private static final String NOT_JSON_OBJECT_MESSAGE =
+      "Snapshot content of approval %s is not a JSON object";
   private static final String STATUSES_FIELD = "statuses";
   private static final String REGION_FIELD = "region";
   private static final String STATUS_FIELD = "status";
@@ -47,6 +50,10 @@ public class SourceViewGenerator {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
     }
     var body = snapshot.content().body();
+    if (isNotJsonObject(body)) {
+      throw new SourceViewGeneratorException(
+          NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier()));
+    }
     var mapping = SourceMappings.find(body);
     if (mapping.isPresent()) {
       return framedView(snapshot, mapping.get());

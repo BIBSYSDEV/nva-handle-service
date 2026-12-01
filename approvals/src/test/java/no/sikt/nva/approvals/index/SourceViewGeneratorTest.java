@@ -267,12 +267,11 @@ class SourceViewGeneratorTest {
   }
 
   @Test
-  void shouldCreateBasicViewWithoutTitleWhenSnapshotContentIsNotJson()
-      throws SourceViewGeneratorException {
+  void shouldThrowWhenSnapshotContentIsNotJson() {
     var snapshot =
         randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, randomString()));
 
-    assertEquals(new BasicSourceView(null, null), generator.generate(snapshot));
+    assertThrows(SourceViewGeneratorException.class, () -> generator.generate(snapshot));
   }
 
   @Test
