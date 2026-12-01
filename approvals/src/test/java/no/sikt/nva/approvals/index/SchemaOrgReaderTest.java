@@ -36,6 +36,14 @@ class SchemaOrgReaderTest {
         """
         {"@context": {"@vocab": "http://schema.org/"}, "@type": "MedicalTrial",
          "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
+        """,
+        """
+        {"@context": "https://schema.org/docs/jsonldcontext.json", "@type": "MedicalTrial",
+         "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
+        """,
+        """
+        {"@context": "http://schema.org/docs/jsonldcontext.json", "@type": "MedicalTrial",
+         "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
         """
       })
   void shouldReadNameAndIdentifierOfSchemaOrgSource(String body) {

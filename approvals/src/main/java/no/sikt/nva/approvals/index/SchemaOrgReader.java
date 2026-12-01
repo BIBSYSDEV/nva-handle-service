@@ -24,6 +24,7 @@ final class SchemaOrgReader {
 
   private static final List<String> SCHEMA_ORG_NAMESPACES_BY_PREFERENCE =
       List.of("https://schema.org/", "http://schema.org/");
+  private static final String PUBLISHED_CONTEXT_PATH = "docs/jsonldcontext.json";
   private static final String NAME_PROPERTY = "name";
   private static final String IDENTIFIER_PROPERTY = "identifier";
   private static final String VALUE_KEYWORD = "@value";
@@ -100,6 +101,10 @@ final class SchemaOrgReader {
 
   private static boolean isSchemaOrg(URI context) {
     var withSlash = context.toString().endsWith("/") ? context.toString() : context + "/";
-    return SCHEMA_ORG_NAMESPACES_BY_PREFERENCE.contains(withSlash);
+    return SCHEMA_ORG_NAMESPACES_BY_PREFERENCE.stream()
+        .anyMatch(
+            namespace ->
+                namespace.equals(withSlash)
+                    || (namespace + PUBLISHED_CONTEXT_PATH).equals(context.toString()));
   }
 }
