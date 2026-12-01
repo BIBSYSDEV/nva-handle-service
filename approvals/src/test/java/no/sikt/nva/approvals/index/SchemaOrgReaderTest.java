@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.json.JsonObject;
 import java.util.Optional;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -27,6 +28,14 @@ class SchemaOrgReaderTest {
         """
         {"@context": {"@vocab": "https://schema.org/"}, "@type": "MedicalTrial",
          "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
+        """,
+        """
+        {"@context": "http://schema.org", "@type": "MedicalTrial",
+         "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
+        """,
+        """
+        {"@context": {"@vocab": "http://schema.org/"}, "@type": "MedicalTrial",
+         "name": "A study of diabetes", "identifier": "2023-510166-27-01"}\
         """
       })
   void shouldReadNameAndIdentifierOfSchemaOrgSource(String body) {
@@ -48,6 +57,17 @@ class SchemaOrgReaderTest {
     assertEquals(Optional.of("12345"), identifier(body));
   }
 
+  @Test
+  void shouldPreferHttpsSchemaOrgValueWhenBothNamespacesAreUsed() {
+    var body =
+        """
+        {"@context": {"@vocab": "http://schema.org/"}, "name": "http name",
+         "https://schema.org/name": "https name"}\
+        """;
+
+    assertEquals(Optional.of("https name"), name(body));
+  }
+
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -56,12 +76,6 @@ class SchemaOrgReaderTest {
         """,
         """
         {"name": "No context"}\
-        """,
-        """
-        {"@context": "http://schema.org/", "name": "Plain http schema.org"}\
-        """,
-        """
-        {"@context": {"@vocab": "http://schema.org/"}, "name": "Plain http schema.org"}\
         """,
         """
         {"@context": "https://schema.org", "identifier": {"@type": "PropertyValue"}}\
