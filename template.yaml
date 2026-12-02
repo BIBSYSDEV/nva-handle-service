@@ -1086,6 +1086,32 @@ Resources:
       AlarmActions:
         - !Ref SlackSnsArn
 
+  UnmappedSourceMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref NvaIndexApprovalFunctionLogGroup
+      FilterPattern: '"No source mapping for approval"'
+      MetricTransformations:
+        - MetricNamespace: !Sub "NVA/Approvals/${AWS::StackName}"
+          MetricName: UnmappedSources
+          MetricValue: "1"
+          DefaultValue: 0
+
+  UnmappedSourceAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A basic source view was created for a source without a mapping
+      Namespace: !Sub "NVA/Approvals/${AWS::StackName}"
+      MetricName: UnmappedSources
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref SlackSnsArn
+
   NvaIndexApprovalFunction:
     Type: AWS::Serverless::Function
     Properties:
