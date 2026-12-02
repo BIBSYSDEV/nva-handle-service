@@ -1,5 +1,6 @@
 package no.sikt.nva.approvals.index;
 
+import static no.sikt.nva.approvals.index.SourceMappings.CTIS_CLINICAL_TRIAL;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Path;
+import java.util.Optional;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.Content;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,12 +29,16 @@ class IndexDocumentGeneratorTest {
   private static final String FIRST_INVESTIGATOR_ID = "23297";
   private static final String SECOND_INVESTIGATOR_ID = "23298";
 
+  private static final IndexDocumentGenerator UNMAPPED_GENERATOR =
+      new IndexDocumentGenerator((customer, source) -> Optional.empty());
+
   private IndexDocumentGenerator generator;
   private Approval approval;
 
   @BeforeEach
   void setUp() {
-    generator = new IndexDocumentGenerator();
+    generator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(CTIS_CLINICAL_TRIAL));
     approval = randomApproval(randomHandle());
   }
 
@@ -106,7 +112,7 @@ class IndexDocumentGeneratorTest {
         """;
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
 
-    var indexDocument = generator.generate(snapshot, approval);
+    var indexDocument = UNMAPPED_GENERATOR.generate(snapshot, approval);
 
     assertEquals(approval.identifier(), indexDocument.identifier());
     assertEquals(approval.handle().identifier(), indexDocument.handle());
@@ -120,7 +126,7 @@ class IndexDocumentGeneratorTest {
         """;
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
 
-    var indexDocument = generator.generate(snapshot, approval);
+    var indexDocument = UNMAPPED_GENERATOR.generate(snapshot, approval);
 
     assertEquals("Unmapped title", indexDocument.title());
   }

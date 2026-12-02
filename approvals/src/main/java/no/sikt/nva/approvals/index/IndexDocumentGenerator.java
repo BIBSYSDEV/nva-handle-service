@@ -25,7 +25,11 @@ public class IndexDocumentGenerator {
       "Indexing approval {} with fallback data, its source has no mapping";
   private static final Logger LOGGER = LoggerFactory.getLogger(IndexDocumentGenerator.class);
 
-  public IndexDocumentGenerator() {}
+  private final SourceMappingResolver sourceMappingResolver;
+
+  public IndexDocumentGenerator(SourceMappingResolver sourceMappingResolver) {
+    this.sourceMappingResolver = sourceMappingResolver;
+  }
 
   public IndexDocument generate(SourceSnapshot snapshot, Approval approval)
       throws IndexDocumentGeneratorException {
@@ -38,7 +42,7 @@ public class IndexDocumentGenerator {
                 () ->
                     new IndexDocumentGeneratorException(
                         NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
-    var mapping = SourceMappings.find(document);
+    var mapping = sourceMappingResolver.resolve(approval.customerIdentifier(), snapshot.source());
     if (mapping.isPresent()) {
       return framedIndexDocument(snapshot, document, mapping.get(), approval);
     }
