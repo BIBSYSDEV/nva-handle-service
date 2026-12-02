@@ -84,6 +84,7 @@ Parameters:
 
 Conditions:
   IsProd: !Equals [!Ref ApiDomain, "api.nva.unit.no"]
+  IsE2E: !Equals [!Ref ApiDomain, "api.e2e.nva.aws.unit.no"]
 
 Globals:
   Function:
@@ -1109,8 +1110,7 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
-      AlarmActions:
-        - !Ref SlackSnsArn
+      AlarmActions: !If [IsE2E, !Ref AWS::NoValue, [!Ref SlackSnsArn]]
 
   NvaIndexApprovalFunction:
     Type: AWS::Serverless::Function
