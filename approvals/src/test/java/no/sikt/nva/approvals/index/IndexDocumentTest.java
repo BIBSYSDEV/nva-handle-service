@@ -14,10 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.net.URI;
 import java.util.Set;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
+import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
+import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +32,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithIdentifierOfApproval() {
     var approval = randomApproval(randomHandle());
 
-    var indexDocument = IndexDocument.create(framedClinicalTrial(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertEquals(approval.identifier(), indexDocument.identifier());
   }
@@ -41,7 +41,7 @@ class IndexDocumentTest {
   void shouldCreateIndexDocumentWithHandleOfApproval() {
     var handle = randomHandle();
 
-    var indexDocument = IndexDocument.create(framedClinicalTrial(), randomApproval(handle));
+    var indexDocument = IndexDocument.create(indexFraming(), randomApproval(handle));
 
     assertEquals(handle.identifier(), indexDocument.handle());
   }
@@ -51,7 +51,7 @@ class IndexDocumentTest {
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(randomHandle(), namedIdentifier);
 
-    var indexDocument = IndexDocument.create(framedClinicalTrial(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(
         indexDocument.identifiers(),
@@ -59,38 +59,38 @@ class IndexDocumentTest {
   }
 
   @Test
-  void shouldCreateIndexDocumentWithTitleOfFramedClinicalTrial() {
-    var trial = framedClinicalTrial();
+  void shouldCreateIndexDocumentWithTitleOfIndexFraming() {
+    var source = indexFraming();
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
-    assertEquals(trial.title(), indexDocument.title());
+    assertEquals(source.title(), indexDocument.title());
   }
 
   @Test
-  void shouldCreateIndexDocumentWithInvestigatorsAsPersons() {
+  void shouldCreateIndexDocumentWithPersonsOfSource() {
     var personIdentifier = randomString();
-    var investigator = investigator(personIdentifier);
-    var trial = new FramedClinicalTrial(randomString(), Set.of(investigator), Set.of());
+    var person = sourcePerson(personIdentifier);
+    var source = new IndexFraming(randomString(), Set.of(person), Set.of());
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
     assertThat(
         indexDocument.persons(),
-        contains(new IndexDocument.Person(personIdentifier, investigator.name())));
+        contains(new IndexDocument.Person(personIdentifier, person.name())));
   }
 
   @Test
-  void shouldCreateIndexDocumentWithTrialSitesAsOrganizations() {
+  void shouldCreateIndexDocumentWithOrganizationsOfSource() {
     var organizationIdentifier = randomString();
-    var trialSite = trialSite(organizationIdentifier);
-    var trial = new FramedClinicalTrial(randomString(), Set.of(), Set.of(trialSite));
+    var organization = sourceOrganization(organizationIdentifier);
+    var source = new IndexFraming(randomString(), Set.of(), Set.of(organization));
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
     assertThat(
         indexDocument.organizations(),
-        contains(new IndexDocument.Organization(organizationIdentifier, trialSite.name())));
+        contains(new IndexDocument.Organization(organizationIdentifier, organization.name())));
   }
 
   @Test
@@ -98,15 +98,15 @@ class IndexDocumentTest {
     var handle = randomHandle();
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(handle, namedIdentifier);
-    var trial = framedClinicalTrial();
+    var source = indexFraming();
 
-    var indexDocument = IndexDocument.create(trial, approval);
+    var indexDocument = IndexDocument.create(source, approval);
 
     var expectedDisplay =
         new Display(
             approval.identifier(),
             handle.identifier(),
-            trial.title(),
+            source.title(),
             Set.of(new Identifier(namedIdentifier.name(), namedIdentifier.value())));
 
     assertEquals(expectedDisplay, indexDocument.display());
@@ -116,7 +116,7 @@ class IndexDocumentTest {
   void shouldAddApprovalIdentifierToFreeText() {
     var approval = randomApproval(randomHandle());
 
-    var indexDocument = IndexDocument.create(framedClinicalTrial(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(indexDocument.freeText(), hasItem(approval.identifier().toString()));
   }
@@ -125,62 +125,62 @@ class IndexDocumentTest {
   void shouldAddHandleToFreeText() {
     var handle = randomHandle();
 
-    var indexDocument = IndexDocument.create(framedClinicalTrial(), randomApproval(handle));
+    var indexDocument = IndexDocument.create(indexFraming(), randomApproval(handle));
 
     assertThat(indexDocument.freeText(), hasItem(handle.identifier()));
   }
 
   @Test
   void shouldAddTitleToFreeText() {
-    var trial = framedClinicalTrial();
+    var source = indexFraming();
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
-    assertThat(indexDocument.freeText(), hasItem(trial.title()));
+    assertThat(indexDocument.freeText(), hasItem(source.title()));
   }
 
   @Test
   void shouldAddPersonNameToFreeText() {
-    var trial = framedClinicalTrial();
+    var source = indexFraming();
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
-    assertThat(indexDocument.freeText(), hasItem(trial.persons().iterator().next().name()));
+    assertThat(indexDocument.freeText(), hasItem(source.persons().iterator().next().name()));
   }
 
   @Test
   void shouldAddPersonIdentifierToFreeText() {
     var personIdentifier = randomString();
-    var trial =
-        new FramedClinicalTrial(
+    var source =
+        new IndexFraming(
             randomString(),
-            Set.of(investigator(personIdentifier)),
-            Set.of(trialSite(randomString())));
+            Set.of(sourcePerson(personIdentifier)),
+            Set.of(sourceOrganization(randomString())));
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
     assertThat(indexDocument.freeText(), hasItem(personIdentifier));
   }
 
   @Test
   void shouldAddOrganizationNameToFreeText() {
-    var trial = framedClinicalTrial();
+    var source = indexFraming();
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
-    assertThat(indexDocument.freeText(), hasItem(trial.organizations().iterator().next().name()));
+    assertThat(indexDocument.freeText(), hasItem(source.organizations().iterator().next().name()));
   }
 
   @Test
   void shouldAddOrganizationIdentifierToFreeText() {
     var organizationIdentifier = randomString();
-    var trial =
-        new FramedClinicalTrial(
+    var source =
+        new IndexFraming(
             randomString(),
-            Set.of(investigator(randomString())),
-            Set.of(trialSite(organizationIdentifier)));
+            Set.of(sourcePerson(randomString())),
+            Set.of(sourceOrganization(organizationIdentifier)));
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
     assertThat(indexDocument.freeText(), hasItem(organizationIdentifier));
   }
@@ -190,7 +190,7 @@ class IndexDocumentTest {
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(randomHandle(), namedIdentifier);
 
-    var indexDocument = IndexDocument.create(framedClinicalTrial(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(indexDocument.freeText(), hasItem(namedIdentifier.value()));
   }
@@ -200,7 +200,7 @@ class IndexDocumentTest {
     var namedIdentifier = randomIdentifier();
     var approval = randomApproval(randomHandle(), namedIdentifier);
 
-    var indexDocument = IndexDocument.create(framedClinicalTrial(), approval);
+    var indexDocument = IndexDocument.create(indexFraming(), approval);
 
     assertThat(indexDocument.freeText(), hasItem(namedIdentifier.name()));
   }
@@ -208,45 +208,49 @@ class IndexDocumentTest {
   @Test
   void shouldNotRepeatSameValuesInFreeText() {
     var sharedName = randomString();
-    var trial =
-        new FramedClinicalTrial(
+    var source =
+        new IndexFraming(
             randomString(),
-            Set.of(investigator(randomString())),
-            Set.of(trialSite(randomString(), sharedName), trialSite(randomString(), sharedName)));
+            Set.of(sourcePerson(randomString())),
+            Set.of(
+                sourceOrganization(randomString(), sharedName),
+                sourceOrganization(randomString(), sharedName)));
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
     assertEquals(1, indexDocument.freeText().stream().filter(sharedName::equals).count());
   }
 
   @Test
   void shouldNotAddMissingOrganizationIdentifierToFreeText() {
-    var trial =
-        new FramedClinicalTrial(
+    var source =
+        new IndexFraming(
             randomString(),
-            Set.of(investigator(randomString())),
-            Set.of(new TrialSite(null, randomString())));
+            Set.of(sourcePerson(randomString())),
+            Set.of(new SourceOrganization(null, randomString())));
 
-    var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
+    var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
     assertThat(indexDocument.freeText(), not(hasItem(nullValue())));
   }
 
-  private static FramedClinicalTrial framedClinicalTrial() {
-    return new FramedClinicalTrial(
-        randomString(), Set.of(investigator(randomString())), Set.of(trialSite(randomString())));
+  private static IndexFraming indexFraming() {
+    return new IndexFraming(
+        randomString(),
+        Set.of(sourcePerson(randomString())),
+        Set.of(sourceOrganization(randomString())));
   }
 
-  private static Investigator investigator(String personIdentifier) {
-    return new Investigator(cristinUri(PERSON, personIdentifier), randomString(), randomString());
+  private static SourcePerson sourcePerson(String personIdentifier) {
+    return new SourcePerson(cristinUri(PERSON, personIdentifier), randomString(), randomString());
   }
 
-  private static TrialSite trialSite(String organizationIdentifier) {
-    return trialSite(organizationIdentifier, randomString());
+  private static SourceOrganization sourceOrganization(String organizationIdentifier) {
+    return sourceOrganization(organizationIdentifier, randomString());
   }
 
-  private static TrialSite trialSite(String organizationIdentifier, String name) {
-    return new TrialSite(cristinUri(ORGANIZATION, organizationIdentifier), name);
+  private static SourceOrganization sourceOrganization(String organizationIdentifier, String name) {
+    return new SourceOrganization(cristinUri(ORGANIZATION, organizationIdentifier), name);
   }
 
   private static URI cristinUri(String resource, String identifier) {
