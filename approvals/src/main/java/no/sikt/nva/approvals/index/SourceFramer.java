@@ -1,14 +1,12 @@
 package no.sikt.nva.approvals.index;
 
-import static nva.commons.core.attempt.Try.attempt;
-
 import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.JsonLdError;
 import com.apicatalog.jsonld.document.Document;
 import com.apicatalog.jsonld.document.JsonDocument;
 import jakarta.json.JsonObject;
-import java.io.StringReader;
-import java.nio.file.Path;
+import jakarta.json.JsonValue;
+import java.util.Map.Entry;
 import java.util.Optional;
 import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
@@ -16,31 +14,32 @@ import nva.commons.core.ioutils.IoUtils;
 
 final class SourceFramer {
 
-  private static final String CTIS_CLINICAL_TRIAL_CONTEXT_FILE =
-      "sources/ctis/clinical-trial-context.json";
-  private static final Document CTIS_CLINICAL_TRIAL_CONTEXT =
-      readDocument(CTIS_CLINICAL_TRIAL_CONTEXT_FILE);
+  private static final String CONTEXT_KEYWORD = "@context";
+  private static final String GRAPH_KEYWORD = "@graph";
 
-  private final Document frameDocument;
-
-  SourceFramer(String frameFile) {
-    this.frameDocument = readDocument(frameFile);
-  }
+  private SourceFramer() {}
 
   static boolean isMissingContent(SourceSnapshot snapshot) {
     return Optional.ofNullable(snapshot.content()).map(Content::body).isEmpty();
   }
 
-  JsonObject frame(String body) throws JsonLdError {
-    return JsonLd.frame(JsonDocument.of(IoUtils.stringToStream(body)), frameDocument)
-        .loader((_, _) -> CTIS_CLINICAL_TRIAL_CONTEXT)
+  static JsonObject frame(SourceDocument document, SourceMapping mapping, Document frame)
+      throws JsonLdError {
+    return JsonLd.frame(JsonDocument.of(IoUtils.stringToStream(document.body())), frame)
+        .loader(mapping::loadContext)
         .get();
   }
 
-  private static Document readDocument(String fileName) {
-    return attempt(() -> IoUtils.stringFromResources(Path.of(fileName)))
-        .map(StringReader::new)
-        .map(JsonDocument::of)
-        .orElseThrow();
+  static boolean isEmpty(JsonObject framed) {
+    return framed.entrySet().stream()
+        .allMatch(property -> isContext(property) || isEmptyGraph(property));
+  }
+
+  private static boolean isContext(Entry<String, JsonValue> property) {
+    return CONTEXT_KEYWORD.equals(property.getKey());
+  }
+
+  private static boolean isEmptyGraph(Entry<String, JsonValue> property) {
+    return GRAPH_KEYWORD.equals(property.getKey()) && property.getValue().asJsonArray().isEmpty();
   }
 }

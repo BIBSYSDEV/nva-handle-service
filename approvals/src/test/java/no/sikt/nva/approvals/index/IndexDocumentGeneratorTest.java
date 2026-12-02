@@ -3,10 +3,10 @@ package no.sikt.nva.approvals.index;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
-import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -16,6 +16,8 @@ import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.Content;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class IndexDocumentGeneratorTest {
 
@@ -87,22 +89,43 @@ class IndexDocumentGeneratorTest {
         IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
   }
 
-  @Test
-  void shouldThrowIndexDocumentGeneratorExceptionWhenSnapshotContentIsNotJson() {
-    var snapshot =
-        randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, randomString()));
+  @ParameterizedTest
+  @ValueSource(strings = {"not json", "[]", "\"text\""})
+  void shouldThrowIndexDocumentGeneratorExceptionWhenContentIsNotJsonObject(String body) {
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
 
     assertThrows(
         IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
   }
 
   @Test
-  void shouldThrowIndexDocumentGeneratorExceptionWhenSnapshotContentIsNotValidJson() {
-    var snapshot =
-        randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, randomString()));
+  void shouldIndexApprovalDataWhenSourceHasNoMapping() throws IndexDocumentGeneratorException {
+    var body =
+        """
+        {"@context": "https://example.org/context.json", "title": "Unmapped"}\
+        """;
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
 
-    assertThrows(
-        IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
+    var indexDocument = generator.generate(snapshot, approval);
+
+    assertEquals(approval.identifier(), indexDocument.identifier());
+    assertEquals(approval.handle().identifier(), indexDocument.handle());
+  }
+
+  @Test
+  void shouldThrowIndexDocumentGeneratorExceptionWhenFramingOfMappedSourceFindsNothing() {
+    var body =
+        """
+        {"@context": "https://api.legemiddelverket.no/ctis/context/clinical-trial.json",
+         "type": "Biobank"}\
+        """;
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var exception =
+        assertThrows(
+            IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
+
+    assertThat(exception.getCause().getMessage(), containsString("Framing found nothing to index"));
   }
 
   private static Content clinicalTrialContent() {
