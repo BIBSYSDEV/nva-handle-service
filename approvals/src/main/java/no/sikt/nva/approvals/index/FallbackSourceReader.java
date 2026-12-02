@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.json.JsonObject;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -22,12 +23,24 @@ final class FallbackSourceReader {
           NAME_PROPERTY::equals);
 
   private final SourceDocument document;
+  private final Optional<JsonObject> schemaOrgRootNode;
 
   FallbackSourceReader(SourceDocument document) {
     this.document = document;
+    this.schemaOrgRootNode = SchemaOrgReader.rootNode(document);
   }
 
   Optional<String> title() {
+    return schemaOrgRootNode.flatMap(SchemaOrgReader::name).or(this::titleByPropertyName);
+  }
+
+  Optional<String> identifier() {
+    return schemaOrgRootNode
+        .flatMap(SchemaOrgReader::identifier)
+        .or(this::identifierByPropertyName);
+  }
+
+  private Optional<String> titleByPropertyName() {
     var textProperties = topLevelTextProperties();
     return TITLE_PROPERTIES_BY_PRIORITY.stream()
         .flatMap(
@@ -37,7 +50,7 @@ final class FallbackSourceReader {
         .findFirst();
   }
 
-  Optional<String> identifier() {
+  private Optional<String> identifierByPropertyName() {
     return topLevelProperties()
         .filter(property -> IDENTIFIER_PROPERTY.equals(property.getKey()))
         .map(Entry::getValue)

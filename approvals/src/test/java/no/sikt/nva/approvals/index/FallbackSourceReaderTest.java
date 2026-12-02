@@ -80,6 +80,29 @@ class FallbackSourceReaderTest {
     assertTrue(reader(body).identifier().isEmpty());
   }
 
+  @Test
+  void shouldPreferSchemaOrgValuesOverPropertyNames() {
+    var reader =
+        reader(
+            """
+            {"@context": "https://schema.org", "name": "Schema.org name",
+             "title": "Heuristic title", "identifier": ["schema-org-identifier"]}\
+            """);
+
+    assertEquals(Optional.of("Schema.org name"), reader.title());
+    assertEquals(Optional.of("schema-org-identifier"), reader.identifier());
+  }
+
+  @Test
+  void shouldUsePropertyNamesWhenSchemaOrgSourceHasNoName() {
+    var body =
+        """
+        {"@context": "https://schema.org", "title": "Expected title"}\
+        """;
+
+    assertEquals(Optional.of(EXPECTED_TITLE), reader(body).title());
+  }
+
   private static FallbackSourceReader reader(String body) {
     return new FallbackSourceReader(SourceDocument.parse(body).orElseThrow());
   }
