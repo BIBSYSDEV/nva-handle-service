@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.Map.Entry;
 import java.util.function.Function;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.unit.nva.commons.json.JsonUtils;
@@ -27,8 +28,6 @@ public class SourceViewGenerator {
   private static final String EMPTY_CONTENT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE =
       "Could not create source view for approval %s";
-  private static final String NO_VIEW_WITHOUT_MAPPING_MESSAGE =
-      "Approval %s gets no view, its source has no mapping";
   private static final String STATUSES_FIELD = "statuses";
   private static final String REGION_FIELD = "region";
   private static final String STATUS_FIELD = "status";
@@ -58,8 +57,11 @@ public class SourceViewGenerator {
     if (mapping.isPresent()) {
       return framedView(snapshot, document, mapping.get());
     }
-    throw new SourceViewGeneratorException(
-        NO_VIEW_WITHOUT_MAPPING_MESSAGE.formatted(snapshot.approvalIdentifier()));
+    return basicView(new FallbackSourceReader(document));
+  }
+
+  private static BasicSourceView basicView(FallbackSourceReader reader) {
+    return new BasicSourceView(reader.identifier().orElse(null), reader.title().orElse(null));
   }
 
   private static SourceView framedView(

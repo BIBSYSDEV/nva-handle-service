@@ -4,6 +4,7 @@ import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.index.SourceViewGenerator.CURRENT_VIEW_VERSION;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
+import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -25,7 +26,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
+import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
@@ -45,6 +48,18 @@ class IndexingServiceTest {
       "Could not update the source view";
   private static final String SOURCE_VIEW_NOT_REPLACED_TEXT = "was not replaced";
   private static final Instant FAR_FUTURE = Instant.parse("2999-01-01T00:00:00Z");
+  private static final Content MAPPED_CONTENT =
+      Content.create(
+          "application/ld+json",
+          """
+          {"@context": "https://api.legemiddelverket.no/ctis/context/clinical-trial.json"}\
+          """);
+  private static final Content UNMAPPED_CONTENT =
+      Content.create(
+          "application/ld+json",
+          """
+          {"@context": "https://example.org/context.json"}\
+          """);
 
   private IndexingService indexingService;
   private ChangeRepository changeRepository;
@@ -114,6 +129,41 @@ class IndexingServiceTest {
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
         .thenReturn(
             Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, clinicalTrialView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifyNoInteractions(sourceViewGenerator);
+  }
+
+  @Test
+  void shouldRebuildFallbackViewWhenSourceNowHasMapping() throws Exception {
+    var snapshot = givenSnapshotWithIndexDocument(MAPPED_CONTENT);
+    var view = givenGeneratedView(snapshot);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifySavedView(snapshot, view);
+  }
+
+  @Test
+  void shouldNotRebuildFallbackViewWithNewerVersionEvenWhenSourceNowHasMapping() throws Exception {
+    var snapshot = givenSnapshotWithIndexDocument(MAPPED_CONTENT);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(
+            Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION + 1, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifyNoInteractions(sourceViewGenerator);
+  }
+
+  @Test
+  void shouldNotRebuildFallbackViewWhileSourceHasNoMapping() throws Exception {
+    var snapshot = givenSnapshotWithIndexDocument(UNMAPPED_CONTENT);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
@@ -354,6 +404,19 @@ class IndexingServiceTest {
     var approval = givenStoredApproval(approvalIdentifier, snapshot);
     when(generator.generate(snapshot, approval)).thenReturn(indexDocument(approvalIdentifier));
     return snapshot;
+  }
+
+  private SourceSnapshot givenSnapshotWithIndexDocument(Content content)
+      throws IndexDocumentGeneratorException {
+    var snapshot = randomSourceSnapshotWithContent(content);
+    var approvalIdentifier = snapshot.approvalIdentifier();
+    var approval = givenStoredApproval(approvalIdentifier, snapshot);
+    when(generator.generate(snapshot, approval)).thenReturn(indexDocument(approvalIdentifier));
+    return snapshot;
+  }
+
+  private static BasicSourceView fallbackView() {
+    return new BasicSourceView(randomString(), randomString());
   }
 
   private static StoredSourceView storedSourceView(

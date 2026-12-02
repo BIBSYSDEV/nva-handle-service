@@ -17,6 +17,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
@@ -35,6 +36,9 @@ import nva.commons.core.Environment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
@@ -87,6 +91,22 @@ class DynamoDbSourceViewRepositoryTest {
             SortableIdentifier.create(NEWER_SNAPSHOT, randomUUID()),
             VIEW_VERSION,
             fullClinicalTrialView());
+
+    repository.save(update);
+
+    assertEquals(Optional.of(update.view()), find().map(StoredSourceView::view));
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = "A value")
+  void shouldReadBackStoredBasicSourceView(String value) {
+    var update =
+        new SourceViewUpdate(
+            approvalIdentifier,
+            SortableIdentifier.create(NEWER_SNAPSHOT, randomUUID()),
+            VIEW_VERSION,
+            new BasicSourceView(value, value));
 
     repository.save(update);
 
