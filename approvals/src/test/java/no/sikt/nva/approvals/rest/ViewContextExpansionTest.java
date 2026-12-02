@@ -57,22 +57,29 @@ class ViewContextExpansionTest {
   private static final String CLINICAL_TRIAL_FILE = "clinical-trial.json";
   private static final String APPROVAL_ID_PATH_PARAMETER = "approvalId";
   private static final Instant SAVED = Instant.parse("2026-11-20T10:00:00Z");
+  private static final String UNMAPPED_SOURCE =
+      """
+      {"@context": "https://example.org/context.json", "identifier": "Unmapped identifier",
+       "title": "Unmapped title"}\
+      """;
   private static String viewDocument;
+  private static String basicViewDocument;
 
   @BeforeAll
-  static void fetchViewOfClinicalTrialSource() throws Exception {
-    var content =
-        Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(CLINICAL_TRIAL_FILE)));
-    var snapshot = randomSourceSnapshotWithContent(content);
-    var storedView =
-        new StoredSourceView(
-            snapshot.approvalIdentifier(),
-            snapshot.identifier(),
-            CURRENT_VIEW_VERSION,
-            new SourceViewGenerator().generate(snapshot),
-            SAVED,
-            SAVED);
-    viewDocument = withoutContext(fetchView(storedView));
+  static void fetchViewsOfClinicalTrialAndUnmappedSource() throws Exception {
+    viewDocument = viewDocumentOf(stringFromResources(Path.of(CLINICAL_TRIAL_FILE)));
+    basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE);
+  }
+
+  @Test
+  void shouldExpandBasicViewFieldsAsIdentifierAndName() throws IOException, JsonLdError {
+    var view = expandWithServedContext(basicViewDocument);
+
+    assertThat(
+        view.keySet(),
+        containsInAnyOrder(
+            ID_KEYWORD, TYPE_KEYWORD, PROV_WAS_DERIVED_FROM, schema("identifier"), schema("name")));
+    assertEquals(ontology("BasicSourceView"), view.getJsonArray(TYPE_KEYWORD).getString(0));
   }
 
   @Test
@@ -136,11 +143,14 @@ class ViewContextExpansionTest {
   }
 
   @Test
-  void shouldDeclareEveryApprovalTermOfTheViewInTheOntology() throws IOException, JsonLdError {
+  void shouldDeclareEveryApprovalTermOfTheViewsInTheOntology() throws IOException, JsonLdError {
     var ontology = stringFromResources(Path.of(ONTOLOGY_FILE));
 
     var undeclaredTerms =
-        approvalTerms(expandWithServedContext(viewDocument), NOT_UNDER_EVENT)
+        Stream.of(
+                approvalTerms(expandWithServedContext(viewDocument), NOT_UNDER_EVENT),
+                approvalTerms(expandWithServedContext(basicViewDocument), NOT_UNDER_EVENT))
+            .flatMap(Function.identity())
             .map(ViewContextExpansionTest::localName)
             .distinct()
             .filter(term -> !ontology.contains(":%s a ".formatted(term)))
@@ -187,6 +197,19 @@ class ViewContextExpansionTest {
 
   private static String localName(String iri) {
     return iri.substring(APPROVAL_ONTOLOGY_NAMESPACE.length());
+  }
+
+  private static String viewDocumentOf(String sourceBody) throws Exception {
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, sourceBody));
+    var storedView =
+        new StoredSourceView(
+            snapshot.approvalIdentifier(),
+            snapshot.identifier(),
+            CURRENT_VIEW_VERSION,
+            new SourceViewGenerator().generate(snapshot),
+            SAVED,
+            SAVED);
+    return withoutContext(fetchView(storedView));
   }
 
   private static String fetchView(StoredSourceView storedView) throws IOException {

@@ -121,6 +121,13 @@
       "@id": "prov:wasDerivedFrom",
       "@type": "@id"
     },
+    "BasicSourceView": {
+      "@id": "BasicSourceView",
+      "@context": {
+        "identifier": { "@id": "schema:identifier", "@type": "xsd:string" },
+        "title": { "@id": "schema:name", "@type": "xsd:string" }
+      }
+    },
     "ClinicalTrialView": {
       "@id": "ClinicalTrialView",
       "@context": {

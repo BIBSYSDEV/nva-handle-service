@@ -9,4 +9,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
   @JsonSubTypes.Type(ClinicalTrialView.class),
   @JsonSubTypes.Type(BasicSourceView.class)
 })
-public sealed interface SourceView permits ClinicalTrialView, BasicSourceView {}
+public sealed interface SourceView permits ClinicalTrialView, BasicSourceView {
+
+  String type();
+}
