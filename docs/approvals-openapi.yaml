@@ -436,7 +436,9 @@ paths:
       summary: Get Approval
       description: >-
         Get approval by ID. Responses carry an `ETag`; send it back in `If-None-Match` to get
-        `304 Not Modified` when the approval is unchanged.
+        `304 Not Modified` when the approval is unchanged. Requests whose `Accept` prefers
+        `text/html` or `application/xhtml+xml` (e.g. browsers resolving the handle) are
+        redirected to the approval landing page in the NVA frontend.
       parameters:
         - name: approvalId
           in: path
@@ -452,6 +454,13 @@ paths:
         httpMethod: POST
         type: AWS_PROXY
       responses:
+        "303":
+          description: See Other - `Accept` prefers HTML; redirects to the frontend landing page.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
         "304":
           description: Not Modified - the `If-None-Match` matches the current `ETag`. No body.
           headers:
