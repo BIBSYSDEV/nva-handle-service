@@ -14,13 +14,22 @@ import java.util.Set;
 import nva.commons.core.ioutils.IoUtils;
 
 record SourceMapping(
-    Set<URI> contexts, Document contextDocument, Document indexFrame, Document viewFrame) {
+    String name,
+    Set<URI> contexts,
+    Document contextDocument,
+    Document indexFrame,
+    Document viewFrame) {
 
   private static final String UNKNOWN_CONTEXT_MESSAGE = "Context %s is not part of the mapping";
 
   static SourceMapping fromResources(
-      Set<URI> contexts, String contextFile, String indexFrameFile, String viewFrameFile) {
+      String name,
+      Set<URI> contexts,
+      String contextFile,
+      String indexFrameFile,
+      String viewFrameFile) {
     return new SourceMapping(
+        name,
         contexts,
         readDocument(contextFile),
         readDocument(indexFrameFile),
