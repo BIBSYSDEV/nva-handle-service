@@ -78,6 +78,6 @@ public record IdentifierPolicyDao(
   }
 
   private static String customerKey(CustomerIdentifier customerIdentifier) {
-    return CUSTOMER_KEY.formatted(customerIdentifier);
+    return CUSTOMER_KEY.formatted(customerIdentifier.value());
   }
 }
