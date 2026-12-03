@@ -1,6 +1,8 @@
 package no.sikt.nva.approvals.index;
 
-import static no.sikt.nva.approvals.index.ClinicalTrialFramer.isMissingContent;
+import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
+import static no.sikt.nva.approvals.index.SourceFramer.frame;
+import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -8,7 +10,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.Map.Entry;
+import java.util.UUID;
 import java.util.function.Function;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.unit.nva.commons.json.JsonUtils;
@@ -25,10 +29,6 @@ public class SourceViewGenerator {
   private static final String EMPTY_CONTENT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE =
       "Could not create source view for approval %s";
-  private static final String CLINICAL_TRIAL_VIEW_FRAME_FILE =
-      "index/clinical-trial-view-frame.json";
-  private static final ClinicalTrialFramer FRAMER =
-      new ClinicalTrialFramer(CLINICAL_TRIAL_VIEW_FRAME_FILE);
   private static final String STATUSES_FIELD = "statuses";
   private static final String REGION_FIELD = "region";
   private static final String STATUS_FIELD = "status";
@@ -44,11 +44,42 @@ public class SourceViewGenerator {
       "Leaving out {} of a trial site, {} is not a Cristin URI";
   private static final Logger LOGGER = LoggerFactory.getLogger(SourceViewGenerator.class);
 
-  public SourceView generate(SourceSnapshot snapshot) throws SourceViewGeneratorException {
+  private final SourceMappingResolver sourceMappingResolver;
+
+  public SourceViewGenerator(SourceMappingResolver sourceMappingResolver) {
+    this.sourceMappingResolver = sourceMappingResolver;
+  }
+
+  public SourceView generate(SourceSnapshot snapshot, UUID customerIdentifier)
+      throws SourceViewGeneratorException {
     if (isMissingContent(snapshot)) {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
     }
-    return attempt(() -> FRAMER.frame(snapshot.content().body()))
+    var document =
+        SourceDocument.parse(snapshot.content().body())
+            .orElseThrow(
+                () ->
+                    new SourceViewGeneratorException(
+                        NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
+    var mapping = sourceMappingResolver.resolve(customerIdentifier, snapshot.source());
+    if (mapping.isPresent()) {
+      return framedView(snapshot, document, mapping.get());
+    }
+    return basicView(new FallbackSourceReader(document));
+  }
+
+  public boolean hasMapping(SourceSnapshot snapshot, UUID customerIdentifier) {
+    return sourceMappingResolver.resolve(customerIdentifier, snapshot.source()).isPresent();
+  }
+
+  private static BasicSourceView basicView(FallbackSourceReader reader) {
+    return new BasicSourceView(reader.identifier().orElse(null), reader.title().orElse(null));
+  }
+
+  private static SourceView framedView(
+      SourceSnapshot snapshot, SourceDocument document, SourceMapping mapping)
+      throws SourceViewGeneratorException {
+    return attempt(() -> frame(document, mapping, mapping.viewFrame()))
         .map(framed -> (ObjectNode) JsonUtils.dtoObjectMapper.readTree(framed.toString()))
         .map(SourceViewGenerator::withStatusesAsList)
         .map(SourceViewGenerator::withAgentIdentifiers)

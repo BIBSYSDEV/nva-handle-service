@@ -8,10 +8,12 @@ import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
@@ -43,6 +46,8 @@ class IndexingServiceTest {
 
   private static final String SOURCE_VIEW_FAILURE_METRIC_FILTER_PATTERN =
       "Could not update the source view";
+  private static final String UNMAPPED_SOURCE_METRIC_FILTER_PATTERN =
+      "No source mapping for approval";
   private static final String SOURCE_VIEW_NOT_REPLACED_TEXT = "was not replaced";
   private static final Instant FAR_FUTURE = Instant.parse("2999-01-01T00:00:00Z");
 
@@ -61,7 +66,7 @@ class IndexingServiceTest {
     generator = mock(IndexDocumentGenerator.class);
     searchClient = mock(SearchClient.class);
     sourceViewGenerator = mock(SourceViewGenerator.class);
-    when(sourceViewGenerator.generate(any())).thenReturn(clinicalTrialView());
+    when(sourceViewGenerator.generate(any(), any())).thenReturn(clinicalTrialView());
     sourceViewRepository = mock(SourceViewRepository.class);
     indexingService =
         new IndexingService(
@@ -121,6 +126,43 @@ class IndexingServiceTest {
   }
 
   @Test
+  void shouldRebuildFallbackViewWhenSourceNowHasMapping() throws Exception {
+    var snapshot = givenSnapshotWithIndexDocument();
+    var view = givenGeneratedView(snapshot);
+    when(sourceViewGenerator.hasMapping(eq(snapshot), any())).thenReturn(true);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifySavedView(snapshot, view);
+  }
+
+  @Test
+  void shouldNotRebuildFallbackViewWithNewerVersionEvenWhenSourceNowHasMapping() throws Exception {
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.hasMapping(eq(snapshot), any())).thenReturn(true);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(
+            Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION + 1, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewGenerator, never()).generate(any(), any());
+  }
+
+  @Test
+  void shouldNotRebuildFallbackViewWhileSourceHasNoMapping() throws Exception {
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewGenerator, never()).generate(any(), any());
+  }
+
+  @Test
   void shouldNotRebuildSourceViewWithNewerVersionEvenWhenItCanNotBeRead() throws Exception {
     var snapshot = givenSnapshotWithIndexDocument();
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
@@ -128,7 +170,7 @@ class IndexingServiceTest {
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
-    verify(sourceViewGenerator, never()).generate(any());
+    verify(sourceViewGenerator, never()).generate(any(), any());
   }
 
   @Test
@@ -152,7 +194,7 @@ class IndexingServiceTest {
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
-    verify(sourceViewGenerator, never()).generate(any());
+    verify(sourceViewGenerator, never()).generate(any(), any());
   }
 
   @Test
@@ -203,10 +245,64 @@ class IndexingServiceTest {
   }
 
   @Test
+  void shouldLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsCreated() throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(eq(snapshot), any())).thenReturn(fallbackView());
+    when(sourceViewRepository.save(any())).thenReturn(true);
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN));
+  }
+
+  @Test
+  void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenMappedViewIsSaved() throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(eq(snapshot), any())).thenReturn(clinicalTrialView());
+    when(sourceViewRepository.save(any())).thenReturn(true);
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), not(containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN)));
+  }
+
+  @Test
+  void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsUnchanged()
+      throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(eq(snapshot), any())).thenReturn(fallbackView());
+    when(sourceViewRepository.save(any())).thenReturn(true);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, fallbackView())));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewGenerator, never()).generate(any(), any());
+    assertThat(logRecorder.asString(), not(containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN)));
+  }
+
+  @Test
+  void shouldNotLogTextMatchedByUnmappedSourceMetricFilterWhenBasicViewIsNotSaved()
+      throws Exception {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithIndexDocument();
+    when(sourceViewGenerator.generate(eq(snapshot), any())).thenReturn(fallbackView());
+    when(sourceViewRepository.save(any())).thenReturn(false);
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), not(containsString(UNMAPPED_SOURCE_METRIC_FILTER_PATTERN)));
+  }
+
+  @Test
   void shouldLogTextMatchedBySourceViewFailureMetricFilter() throws Exception {
     var logRecorder = LogRecorder.forClass(IndexingService.class);
     var snapshot = givenSnapshotWithIndexDocument();
-    when(sourceViewGenerator.generate(snapshot)).thenThrow(SourceViewGeneratorException.class);
+    when(sourceViewGenerator.generate(eq(snapshot), any()))
+        .thenThrow(SourceViewGeneratorException.class);
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
@@ -216,7 +312,8 @@ class IndexingServiceTest {
   @Test
   void shouldIndexApprovalWhenSourceViewCannotBeCreated() throws Exception {
     var snapshot = givenSnapshotWithIndexDocument();
-    when(sourceViewGenerator.generate(snapshot)).thenThrow(SourceViewGeneratorException.class);
+    when(sourceViewGenerator.generate(eq(snapshot), any()))
+        .thenThrow(SourceViewGeneratorException.class);
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
@@ -337,7 +434,7 @@ class IndexingServiceTest {
   private SourceView givenGeneratedView(SourceSnapshot snapshot)
       throws SourceViewGeneratorException {
     var view = clinicalTrialView();
-    when(sourceViewGenerator.generate(snapshot)).thenReturn(view);
+    when(sourceViewGenerator.generate(eq(snapshot), any())).thenReturn(view);
     return view;
   }
 
@@ -354,6 +451,10 @@ class IndexingServiceTest {
     var approval = givenStoredApproval(approvalIdentifier, snapshot);
     when(generator.generate(snapshot, approval)).thenReturn(indexDocument(approvalIdentifier));
     return snapshot;
+  }
+
+  private static BasicSourceView fallbackView() {
+    return new BasicSourceView(randomString(), randomString());
   }
 
   private static StoredSourceView storedSourceView(

@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.index;
 import static java.util.Objects.isNull;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toSet;
+import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static no.sikt.nva.approvals.index.SourceViewGenerator.CURRENT_VIEW_VERSION;
 import static nva.commons.core.attempt.Try.attempt;
 
@@ -12,6 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
+import no.sikt.nva.approvals.domain.BasicSourceView;
+import no.sikt.nva.approvals.domain.IdentifierPolicyServiceImpl;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
 import no.sikt.nva.approvals.domain.StoredSourceView;
@@ -36,6 +39,8 @@ public class IndexingService {
       "Could not update the source view of approval {}";
   private static final String SOURCE_VIEW_REJECTED_MESSAGE =
       "Stored source view of approval {} was not replaced, a newer view is already stored";
+  private static final String NO_SOURCE_MAPPING_MESSAGE =
+      "No source mapping for approval {}, created a basic source view of snapshot {}";
   private static final Logger LOGGER = LoggerFactory.getLogger(IndexingService.class);
 
   private final ChangeRepository changeRepository;
@@ -62,12 +67,16 @@ public class IndexingService {
 
   @JacocoGenerated
   public static IndexingService defaultInstance(Environment environment) {
+    var approvalRepository = DynamoDbApprovalRepository.defaultInstance(environment);
+    var sourceMappingResolver =
+        SourceMappingResolver.fromIdentifierPolicies(
+            new IdentifierPolicyServiceImpl(approvalRepository));
     return new IndexingService(
         DynamoDbChangeRepository.defaultInstance(environment),
-        DynamoDbApprovalRepository.defaultInstance(environment),
-        new IndexDocumentGenerator(),
+        approvalRepository,
+        new IndexDocumentGenerator(sourceMappingResolver),
         SearchClient.defaultInstance(environment),
-        new SourceViewGenerator(),
+        new SourceViewGenerator(sourceMappingResolver),
         DynamoDbSourceViewRepository.defaultInstance(environment));
   }
 
@@ -99,45 +108,54 @@ public class IndexingService {
   private Optional<IndexDocument> updateSourceViewAndCreateIndexDocument(UUID approvalIdentifier)
       throws IndexingServiceException, IndexDocumentGeneratorException {
     var snapshot = fetchLatestSnapshot(approvalIdentifier);
-    updateSourceView(snapshot);
-    return createIndexDocument(snapshot);
+    var approval = fetchApproval(approvalIdentifier);
+    updateSourceView(snapshot, approval);
+    return Optional.of(generator.generate(snapshot, approval));
   }
 
-  private Optional<IndexDocument> createIndexDocument(SourceSnapshot snapshot)
-      throws IndexingServiceException, IndexDocumentGeneratorException {
-    return Optional.of(generator.generate(snapshot, fetchApproval(snapshot.approvalIdentifier())));
-  }
-
-  private void updateSourceView(SourceSnapshot snapshot) {
-    if (isSourceViewOutdated(snapshot)) {
-      createSourceViewUpdate(snapshot).ifPresent(this::saveSourceView);
+  private void updateSourceView(SourceSnapshot snapshot, Approval approval) {
+    if (isSourceViewOutdated(snapshot, approval)) {
+      createSourceViewUpdate(snapshot, approval).ifPresent(this::saveSourceView);
     }
   }
 
   private void saveSourceView(SourceViewUpdate update) {
     if (!sourceViewRepository.save(update)) {
       LOGGER.warn(SOURCE_VIEW_REJECTED_MESSAGE, update.approvalIdentifier());
+    } else if (update.view() instanceof BasicSourceView) {
+      LOGGER.warn(
+          NO_SOURCE_MAPPING_MESSAGE, update.approvalIdentifier(), update.snapshotIdentifier());
     }
   }
 
-  private boolean isSourceViewOutdated(SourceSnapshot snapshot) {
+  private boolean isSourceViewOutdated(SourceSnapshot snapshot, Approval approval) {
     return sourceViewRepository
         .find(snapshot.approvalIdentifier())
-        .map(stored -> isOutdated(stored, snapshot))
+        .map(stored -> isOutdated(stored, snapshot, approval))
         .orElse(true);
   }
 
-  private static boolean isOutdated(StoredSourceView stored, SourceSnapshot snapshot) {
-    return isFromOlderSnapshot(stored, snapshot) || isOutdatedViewOfSameSnapshot(stored, snapshot);
+  private boolean isOutdated(StoredSourceView stored, SourceSnapshot snapshot, Approval approval) {
+    return isFromOlderSnapshot(stored, snapshot)
+        || isOutdatedViewOfSameSnapshot(stored, snapshot, approval);
   }
 
   private static boolean isFromOlderSnapshot(StoredSourceView stored, SourceSnapshot snapshot) {
     return stored.snapshotIdentifier().compareTo(snapshot.identifier()) < 0;
   }
 
-  private static boolean isOutdatedViewOfSameSnapshot(
-      StoredSourceView stored, SourceSnapshot snapshot) {
-    return stored.snapshotIdentifier().equals(snapshot.identifier()) && isOutdatedView(stored);
+  private boolean isOutdatedViewOfSameSnapshot(
+      StoredSourceView stored, SourceSnapshot snapshot, Approval approval) {
+    return stored.snapshotIdentifier().equals(snapshot.identifier())
+        && (isOutdatedView(stored) || isFallbackViewOfMappedSource(stored, snapshot, approval));
+  }
+
+  private boolean isFallbackViewOfMappedSource(
+      StoredSourceView stored, SourceSnapshot snapshot, Approval approval) {
+    return stored.view() instanceof BasicSourceView
+        && stored.viewVersion() <= CURRENT_VIEW_VERSION
+        && !isMissingContent(snapshot)
+        && sourceViewGenerator.hasMapping(snapshot, approval.customerIdentifier());
   }
 
   private static boolean isOutdatedView(StoredSourceView stored) {
@@ -148,14 +166,15 @@ public class IndexingService {
     return stored.viewVersion() == CURRENT_VIEW_VERSION && isNull(stored.view());
   }
 
-  private Optional<SourceViewUpdate> createSourceViewUpdate(SourceSnapshot snapshot) {
+  private Optional<SourceViewUpdate> createSourceViewUpdate(
+      SourceSnapshot snapshot, Approval approval) {
     try {
       return Optional.of(
           new SourceViewUpdate(
               snapshot.approvalIdentifier(),
               snapshot.identifier(),
               CURRENT_VIEW_VERSION,
-              sourceViewGenerator.generate(snapshot)));
+              sourceViewGenerator.generate(snapshot, approval.customerIdentifier())));
     } catch (SourceViewGeneratorException exception) {
       LOGGER.error(SOURCE_VIEW_FAILED_MESSAGE, snapshot.approvalIdentifier(), exception);
       return Optional.empty();

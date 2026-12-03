@@ -72,6 +72,11 @@
     rdfs:label "SourceChangedEvent" ;
     rdfs:comment "The event a source reported to say that the resource behind an approval changed, which started a source ingestion" .
 
+:BasicSourceView a rdfs:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "BasicSourceView" ;
+    rdfs:comment "A view of a source that has no mapping, derived from a source snapshot. Holds only the identifier and title found at the top level of the source." .
+
 :ClinicalTrialView a rdfs:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:label "ClinicalTrialView" ;

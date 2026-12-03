@@ -1,5 +1,6 @@
 package no.sikt.nva.approvals.index;
 
+import static no.sikt.nva.approvals.index.SourceMappings.CTIS_CLINICAL_TRIAL;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
@@ -10,6 +11,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,6 +20,9 @@ import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
@@ -26,6 +31,7 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Status;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
 import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.unit.nva.commons.json.JsonUtils;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -123,8 +129,11 @@ class SourceViewGeneratorTest {
        "type": "Biobank", "publicTitle": "%s"}
       """
           .formatted(CLINICAL_TRIAL_TITLE);
+  private static final SourceViewGenerator UNMAPPED_GENERATOR =
+      new SourceViewGenerator((customer, source) -> Optional.empty());
 
-  private final SourceViewGenerator generator = new SourceViewGenerator();
+  private final SourceViewGenerator generator =
+      new SourceViewGenerator((customer, source) -> SourceMappings.named(CTIS_CLINICAL_TRIAL));
 
   @Test
   void shouldCreateClinicalTrialViewWithTitle() throws SourceViewGeneratorException {
@@ -191,8 +200,7 @@ class SourceViewGeneratorTest {
     var content = Content.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_STATUS.formatted(status));
     var snapshot = randomSourceSnapshotWithContent(content);
 
-    var exception =
-        assertThrows(SourceViewGeneratorException.class, () -> generator.generate(snapshot));
+    var exception = assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
 
     assertInstanceOf(MismatchedInputException.class, exception.getCause());
   }
@@ -202,8 +210,7 @@ class SourceViewGeneratorTest {
     var content = Content.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_SEVERAL_STATUS_NODES);
     var snapshot = randomSourceSnapshotWithContent(content);
 
-    var exception =
-        assertThrows(SourceViewGeneratorException.class, () -> generator.generate(snapshot));
+    var exception = assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
 
     assertInstanceOf(IllegalArgumentException.class, exception.getCause());
   }
@@ -211,7 +218,7 @@ class SourceViewGeneratorTest {
   @Test
   void shouldCreateStatusAsPlainTextForTypedRegionUnknownToFrame() throws Exception {
     var content = Content.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_TYPED_UNKNOWN_REGION);
-    var view = (ClinicalTrialView) generator.generate(randomSourceSnapshotWithContent(content));
+    var view = (ClinicalTrialView) generate(randomSourceSnapshotWithContent(content));
 
     assertEquals(List.of(new Status(DENMARK_REGION_KEY, DENMARK_STATUS)), view.statuses());
   }
@@ -232,7 +239,7 @@ class SourceViewGeneratorTest {
   @Test
   void shouldCreateEmptyCollectionsWhenSourceIsMinimal() throws Exception {
     var content = Content.create(JSON_LD_MEDIA_TYPE, MINIMAL_CLINICAL_TRIAL);
-    var view = (ClinicalTrialView) generator.generate(randomSourceSnapshotWithContent(content));
+    var view = (ClinicalTrialView) generate(randomSourceSnapshotWithContent(content));
 
     assertEquals(CLINICAL_TRIAL_TITLE, view.title());
     assertThat(view.statuses(), is(empty()));
@@ -252,26 +259,54 @@ class SourceViewGeneratorTest {
   }
 
   @Test
+  void shouldCreateBasicViewWithFallbackIdentifierAndTitleWhenSourceHasNoMapping()
+      throws SourceViewGeneratorException {
+    var body =
+        """
+        {"@context": "https://example.org/context.json", "identifier": "Unmapped identifier",
+         "publicTitle": "Unmapped title"}\
+        """;
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    assertEquals(
+        new BasicSourceView("Unmapped identifier", "Unmapped title"),
+        UNMAPPED_GENERATOR.generate(snapshot, UUID.randomUUID()));
+  }
+
+  @Test
+  void shouldHaveMappingWhenResolverFindsMappingOfSource() {
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
+
+    assertTrue(generator.hasMapping(snapshot, UUID.randomUUID()));
+  }
+
+  @Test
+  void shouldNotHaveMappingWhenResolverFindsNoMappingOfSource() {
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
+
+    assertFalse(UNMAPPED_GENERATOR.hasMapping(snapshot, UUID.randomUUID()));
+  }
+
+  @Test
   void shouldThrowWhenSnapshotContentIsNotJson() {
     var snapshot =
         randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, randomString()));
 
-    assertThrows(SourceViewGeneratorException.class, () -> generator.generate(snapshot));
+    assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
   }
 
   @Test
   void shouldThrowWhenSnapshotIsNotAClinicalTrial() {
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
 
-    assertThrows(SourceViewGeneratorException.class, () -> generator.generate(snapshot));
+    assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
   }
 
   @Test
   void shouldThrowWhenSnapshotContentIsMissing() {
     var snapshot = randomSourceSnapshotWithContent(new Content(null, null, null));
 
-    var exception =
-        assertThrows(SourceViewGeneratorException.class, () -> generator.generate(snapshot));
+    var exception = assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
 
     assertEquals(EMPTY_CONTENT_MESSAGE, exception.getMessage());
   }
@@ -363,7 +398,11 @@ class SourceViewGeneratorTest {
 
   private ClinicalTrialView viewFrom(String json) throws SourceViewGeneratorException {
     var content = Content.create(JSON_LD_MEDIA_TYPE, json);
-    return (ClinicalTrialView) generator.generate(randomSourceSnapshotWithContent(content));
+    return (ClinicalTrialView) generate(randomSourceSnapshotWithContent(content));
+  }
+
+  private SourceView generate(SourceSnapshot snapshot) throws SourceViewGeneratorException {
+    return generator.generate(snapshot, UUID.randomUUID());
   }
 
   private static TrialSite trialSiteWithKnownOrganization(ClinicalTrialView view) {
