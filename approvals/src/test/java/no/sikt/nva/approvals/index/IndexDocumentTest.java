@@ -26,9 +26,6 @@ import org.junit.jupiter.api.Test;
 class IndexDocumentTest {
 
   private static final String HOST = randomUri().getHost();
-  private static final String CRISTIN = "cristin";
-  private static final String PERSON = "person";
-  private static final String ORGANIZATION = "organization";
 
   @Test
   void shouldCreateIndexDocumentWithIdentifierOfApproval() {
@@ -247,11 +244,13 @@ class IndexDocumentTest {
     return new SourcePerson(personIdentifier.toId(HOST), randomString(), randomString());
   }
 
-  private static SourceOrganization sourceOrganization(OrganizationIdentifier organizationIdentifier) {
+  private static SourceOrganization sourceOrganization(
+      OrganizationIdentifier organizationIdentifier) {
     return sourceOrganization(organizationIdentifier, randomString());
   }
 
-  private static SourceOrganization sourceOrganization(OrganizationIdentifier organizationIdentifier, String name) {
+  private static SourceOrganization sourceOrganization(
+      OrganizationIdentifier organizationIdentifier, String name) {
     return new SourceOrganization(organizationIdentifier.toId(HOST), name);
   }
 }

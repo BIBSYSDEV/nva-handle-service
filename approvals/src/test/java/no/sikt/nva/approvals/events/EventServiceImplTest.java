@@ -1,5 +1,6 @@
 package no.sikt.nva.approvals.events;
 
+import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.utils.TestUtils.randomAgent;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
@@ -84,7 +85,7 @@ class EventServiceImplTest {
 
   private static SourceChangedEvent randomEvent(CustomerIdentifier customerIdentifier, URI source) {
     return SourceChangedEvent.create(
-        randomCustomerIdentifier().toString(),
+        randomUUID().toString(),
         source,
         randomHandle(),
         Instant.now(),

@@ -585,7 +585,7 @@ class DynamoDbApprovalRepositoryTest {
     approvalRepository.saveIdentifierPolicy(customerIdentifier, randomIdentifierPolicy());
     var item = scanSingleItem();
 
-    assertEquals(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier), item.get(PK0).s());
+    assertEquals(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier.value()), item.get(PK0).s());
     assertEquals(IDENTIFIER_POLICY_TYPE, item.get(SK0).s());
   }
 
@@ -1042,7 +1042,9 @@ class DynamoDbApprovalRepositoryTest {
     var item = new HashMap<String, AttributeValue>();
     item.put(
         PK0,
-        AttributeValue.builder().s(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier)).build());
+        AttributeValue.builder()
+            .s(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier.value()))
+            .build());
     item.put(SK0, AttributeValue.builder().s(IDENTIFIER_POLICY_TYPE).build());
     item.put(TYPE_FIELD, AttributeValue.builder().s(IDENTIFIER_POLICY_TYPE).build());
     item.put(

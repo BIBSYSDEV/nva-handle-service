@@ -2,7 +2,6 @@ package no.sikt.nva.approvals.utils;
 
 import java.net.URI;
 import java.util.UUID;
-import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import nva.commons.core.paths.UriWrapper;
 
@@ -63,10 +62,6 @@ public final class UriConstants {
     return UriWrapper.fromUri(approvalId(apiHost, approvalIdentifier))
         .addChild(CHANGE_PATH)
         .getUri();
-  }
-
-  public static URI customerId(String apiHost, CustomerIdentifier customerIdentifier) {
-    return customerIdentifier.toId(apiHost);
   }
 
   public static URI clientId(String apiHost, String clientIdentifier) {
