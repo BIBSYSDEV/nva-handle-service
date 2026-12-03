@@ -11,7 +11,6 @@ import static nva.commons.apigateway.MediaType.XHTML_UTF_8;
 import static nva.commons.apigateway.MediaTypes.APPLICATION_JSON_LD;
 
 import com.amazonaws.services.lambda.runtime.Context;
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,9 +36,17 @@ public class FetchApprovalHandler extends ApiGatewayHandler<Void, Object> {
   private static final String NOT_MODIFIED_BODY = "";
 
   private static final String FRONTEND_DOMAIN_ENV = "NVA_FRONTEND_DOMAIN";
+  private static final String LANDING_PAGE_LINK = "<a href=\"%s\">%s</a>";
   private static final String MEDIA_TYPE_SEPARATOR = ",";
   private static final MediaTypeParser MEDIA_TYPE_PARSER = MediaTypeParser.defaultParser();
   private static final ContentNegotiator CONTENT_NEGOTIATOR = ContentNegotiator.defaultNegotiator();
+  private static final List<MediaType> SUPPORTED_MEDIA_TYPES =
+      List.of(MediaType.JSON_UTF_8, APPLICATION_JSON_LD, HTML_UTF_8, XHTML_UTF_8);
+  private static final MediaTypeParseResult SUPPORTED_REPRESENTATIONS =
+      MEDIA_TYPE_PARSER.parseList(
+          SUPPORTED_MEDIA_TYPES.stream()
+              .map(MediaType::toString)
+              .collect(Collectors.joining(MEDIA_TYPE_SEPARATOR)));
   private static final Set<String> HTML_REPRESENTATIONS =
       Set.of(HTML_UTF_8.withoutParameters().toString(), XHTML_UTF_8.withoutParameters().toString());
 
@@ -61,7 +68,7 @@ public class FetchApprovalHandler extends ApiGatewayHandler<Void, Object> {
 
   @Override
   protected List<MediaType> listSupportedMediaTypes() {
-    return List.of(MediaType.JSON_UTF_8, APPLICATION_JSON_LD, HTML_UTF_8, XHTML_UTF_8);
+    return SUPPORTED_MEDIA_TYPES;
   }
 
   @Override
@@ -78,7 +85,7 @@ public class FetchApprovalHandler extends ApiGatewayHandler<Void, Object> {
     if (prefersHtml(requestInfo)) {
       var landingPage = landingPage(frontendDomain, approval.identifier());
       addAdditionalHeaders(() -> Map.of(HttpHeaders.LOCATION, landingPage.toString()));
-      return landingPage;
+      return LANDING_PAGE_LINK.formatted(landingPage, landingPage);
     }
 
     var entityTag = EntityTag.forVersion(approval.version());
@@ -90,25 +97,18 @@ public class FetchApprovalHandler extends ApiGatewayHandler<Void, Object> {
 
   @Override
   protected Integer getSuccessStatusCode(Void input, Object output) {
-    if (output instanceof URI) {
-      return HTTP_SEE_OTHER;
+    if (NOT_MODIFIED_BODY.equals(output)) {
+      return HTTP_NOT_MODIFIED;
     }
-    return NOT_MODIFIED_BODY.equals(output) ? HTTP_NOT_MODIFIED : HTTP_OK;
+    return output instanceof String ? HTTP_SEE_OTHER : HTTP_OK;
   }
 
   private boolean prefersHtml(RequestInfo requestInfo) {
     return requestInfo
         .getHeaderOptional(HttpHeaders.ACCEPT)
         .map(MEDIA_TYPE_PARSER::parseList)
-        .flatMap(accept -> CONTENT_NEGOTIATOR.best(accept, supportedRepresentations().mediaTypes()))
+        .flatMap(accept -> CONTENT_NEGOTIATOR.best(accept, SUPPORTED_REPRESENTATIONS.mediaTypes()))
         .filter(representation -> HTML_REPRESENTATIONS.contains(representation.essence()))
         .isPresent();
-  }
-
-  private MediaTypeParseResult supportedRepresentations() {
-    return MEDIA_TYPE_PARSER.parseList(
-        listSupportedMediaTypes().stream()
-            .map(MediaType::toString)
-            .collect(Collectors.joining(MEDIA_TYPE_SEPARATOR)));
   }
 }
