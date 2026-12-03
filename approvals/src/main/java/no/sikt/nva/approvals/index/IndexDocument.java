@@ -11,8 +11,9 @@ import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
 import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
-import no.sikt.nva.approvals.utils.OrganizationIdentifier;
-import no.sikt.nva.approvals.utils.PersonIdentifier;
+import no.unit.nva.identifiers.OrganizationIdentifier;
+import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.UriIdentifier;
 
 public record IndexDocument(
     UUID identifier,
@@ -54,15 +55,25 @@ public record IndexDocument(
       Set<Identifier> identifiers) {
     return Stream.of(
             Stream.of(identifier.toString(), handle, title),
-            persons.stream().flatMap(person -> Stream.of(person.id(), person.name())),
+            persons.stream()
+                .flatMap(person -> Stream.of(getIdentifier(person.id()), person.name())),
             organizations.stream()
-                .flatMap(organization -> Stream.of(organization.id(), organization.name())),
+                .flatMap(
+                    organization ->
+                        Stream.of(getIdentifier(organization.id()), organization.name())),
             identifiers.stream()
                 .flatMap(
                     namedIdentifier -> Stream.of(namedIdentifier.name(), namedIdentifier.value())))
         .flatMap(Function.identity())
         .filter(Objects::nonNull)
         .collect(Collectors.toSet());
+  }
+
+  private static String getIdentifier(UriIdentifier<?> identifier) {
+    return Optional.ofNullable(identifier)
+        .map(UriIdentifier::value)
+        .map(Object::toString)
+        .orElse(null);
   }
 
   private static Set<String> getSearchableIdentifiers(Set<Identifier> identifiers) {
@@ -86,7 +97,6 @@ public record IndexDocument(
   private static Organization toOrganization(TrialSite trialSite) {
     return Optional.ofNullable(trialSite.id())
         .map(OrganizationIdentifier::fromUri)
-        .map(OrganizationIdentifier::value)
         .map(id -> new Organization(id, trialSite.name()))
         .orElse(new Organization(null, trialSite.name()));
   }
@@ -98,14 +108,13 @@ public record IndexDocument(
   private static Person toPerson(Investigator investigator) {
     return Optional.ofNullable(investigator.id())
         .map(PersonIdentifier::fromUri)
-        .map(PersonIdentifier::value)
         .map(id -> new Person(id, investigator.name()))
         .orElse(new Person(null, investigator.name()));
   }
 
-  record Person(String id, String name) {}
+  record Person(PersonIdentifier id, String name) {}
 
-  record Organization(String id, String name) {}
+  record Organization(OrganizationIdentifier id, String name) {}
 
   public record Identifier(String name, String value) {}
 

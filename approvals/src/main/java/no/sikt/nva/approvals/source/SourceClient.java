@@ -15,7 +15,6 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import no.sikt.nva.approvals.domain.BearerToken;
@@ -25,6 +24,7 @@ import no.sikt.nva.approvals.domain.NoAuthentication;
 import no.sikt.nva.approvals.domain.OAuth2ClientCredentials;
 import no.sikt.nva.approvals.domain.SourceAuthentication;
 import no.sikt.nva.approvals.domain.SourceConfig;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
 import nva.commons.core.StringUtils;
@@ -81,7 +81,7 @@ public class SourceClient {
             new Environment().readEnv(APPROVAL_CREDENTIALS_ENV), SourceCredentials.class);
   }
 
-  public Optional<SourceResponse> fetchSource(URI source, UUID customerIdentifier)
+  public Optional<SourceResponse> fetchSource(URI source, CustomerIdentifier customerIdentifier)
       throws SourceClientException {
     var sourceConfig = fetchSourceConfig(source, customerIdentifier);
     var request = createRequest(source, sourceConfig.authentication());
@@ -111,7 +111,7 @@ public class SourceClient {
     return response.statusCode() == HTTP_UNAUTHORIZED || response.statusCode() == HTTP_FORBIDDEN;
   }
 
-  private SourceConfig fetchSourceConfig(URI source, UUID customerIdentifier)
+  private SourceConfig fetchSourceConfig(URI source, CustomerIdentifier customerIdentifier)
       throws UnregisteredSourceException {
     return identifierPolicyService
         .getIdentifierPolicy(customerIdentifier)

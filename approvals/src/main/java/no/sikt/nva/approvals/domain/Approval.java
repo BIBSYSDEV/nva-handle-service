@@ -6,6 +6,7 @@ import java.net.URI;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.UUID;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 
 public record Approval(
@@ -13,7 +14,7 @@ public record Approval(
     Collection<NamedIdentifier> namedIdentifiers,
     URI source,
     Handle handle,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     SortableIdentifier version) {
 
   public Approval(
@@ -21,7 +22,7 @@ public record Approval(
       Collection<NamedIdentifier> namedIdentifiers,
       URI source,
       Handle handle,
-      UUID customerIdentifier) {
+      CustomerIdentifier customerIdentifier) {
     this(identifier, namedIdentifiers, source, handle, customerIdentifier, null);
   }
 
@@ -38,7 +39,8 @@ public record Approval(
         identifier, namedIdentifiers, source, handle, customerIdentifier, newVersion);
   }
 
-  public void ensureOwnedBy(UUID customerIdentifier) throws CustomerMismatchException {
+  public void ensureOwnedBy(CustomerIdentifier customerIdentifier)
+      throws CustomerMismatchException {
     if (!customerIdentifier.equals(this.customerIdentifier)) {
       throw new CustomerMismatchException();
     }

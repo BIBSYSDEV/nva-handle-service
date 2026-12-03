@@ -6,7 +6,6 @@ import static no.sikt.nva.approvals.utils.UriConstants.changeId;
 import static no.sikt.nva.approvals.utils.UriConstants.changeListId;
 import static no.sikt.nva.approvals.utils.UriConstants.clientId;
 import static no.sikt.nva.approvals.utils.UriConstants.context;
-import static no.sikt.nva.approvals.utils.UriConstants.customerId;
 import static no.sikt.nva.approvals.utils.UriConstants.eventId;
 import static no.sikt.nva.approvals.utils.UriConstants.ontology;
 import static no.sikt.nva.approvals.utils.UriConstants.searchId;
@@ -64,15 +63,6 @@ class UriConstantsTest {
         equalTo(
             URI.create(
                 "https://" + API_HOST + "/users-roles/external-clients/" + clientIdentifier)));
-  }
-
-  @Test
-  void shouldBuildCustomerIdUnderCustomerPathOnApiHost() {
-    var customerIdentifier = randomUUID();
-
-    assertThat(
-        customerId(API_HOST, customerIdentifier),
-        equalTo(URI.create("https://" + API_HOST + "/customer/" + customerIdentifier)));
   }
 
   @Test

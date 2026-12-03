@@ -2,6 +2,7 @@ package no.sikt.nva.approvals.utils;
 
 import java.net.URI;
 import java.util.UUID;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import nva.commons.core.paths.UriWrapper;
 
@@ -11,7 +12,6 @@ public final class UriConstants {
   private static final String CHANGE_PATH = "change";
   private static final String VIEW_PATH = "view";
   private static final String EVENT_PATH = "event";
-  private static final String CUSTOMER_PATH = "customer";
   private static final String USERS_ROLES_PATH = "users-roles";
   private static final String EXTERNAL_CLIENTS_PATH = "external-clients";
   public static final String CONTEXT_PATH = "context";
@@ -25,7 +25,6 @@ public final class UriConstants {
   public static final String SIZE_QUERY_PARAMETER = "size";
   public static final String CONTEXT_PROPERTY = "@context";
   public static final String CURRENT_CONTEXT_VERSION = "v1";
-  public static final String CURRENT_ONTOLOGY_VERSION = "1.0.0";
 
   private UriConstants() {}
 
@@ -66,11 +65,8 @@ public final class UriConstants {
         .getUri();
   }
 
-  public static URI customerId(String apiHost, UUID customerIdentifier) {
-    return UriWrapper.fromHost(apiHost)
-        .addChild(CUSTOMER_PATH)
-        .addChild(customerIdentifier.toString())
-        .getUri();
+  public static URI customerId(String apiHost, CustomerIdentifier customerIdentifier) {
+    return customerIdentifier.toId(apiHost);
   }
 
   public static URI clientId(String apiHost, String clientIdentifier) {

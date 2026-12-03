@@ -1,8 +1,8 @@
 package no.sikt.nva.approvals.events;
 
-import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.utils.TestUtils.randomAgent;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,12 +15,12 @@ import static org.mockito.Mockito.when;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.ApprovalNotFoundException;
 import no.sikt.nva.approvals.domain.ApprovalServiceException;
 import no.sikt.nva.approvals.domain.CustomerMismatchException;
 import no.sikt.nva.approvals.domain.SourceMismatchException;
 import no.sikt.nva.approvals.persistence.ApprovalRepository;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +37,7 @@ class EventServiceImplTest {
 
   @Test
   void shouldPersistEventWhenApprovalExistsForHandle() throws ApprovalServiceException {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var source = randomUri();
     var event = randomEvent(customerIdentifier, source);
     var approval = randomApproval(source, event.handle(), customerIdentifier);
@@ -50,7 +50,7 @@ class EventServiceImplTest {
 
   @Test
   void shouldThrowNotFoundAndNotPersistEventWhenApprovalDoesNotExistForHandle() {
-    var event = randomEvent(randomUUID(), randomUri());
+    var event = randomEvent(randomCustomerIdentifier(), randomUri());
     when(approvalRepository.findByHandle(event.handle())).thenReturn(Optional.empty());
 
     assertThrows(ApprovalNotFoundException.class, () -> eventService.receive(event));
@@ -59,11 +59,13 @@ class EventServiceImplTest {
 
   @Test
   void shouldThrowCustomerMismatchExceptionAndNotPersistEventWhenCustomerDoesNotOwnApproval() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var event = randomEvent(customerIdentifier, randomUri());
 
     when(approvalRepository.findByHandle(event.handle()))
-        .thenReturn(Optional.of(randomApproval(event.source(), event.handle(), randomUUID())));
+        .thenReturn(
+            Optional.of(
+                randomApproval(event.source(), event.handle(), randomCustomerIdentifier())));
 
     assertThrows(CustomerMismatchException.class, () -> eventService.receive(event));
   }
@@ -71,7 +73,7 @@ class EventServiceImplTest {
   @Test
   void
       shouldThrowApprovalServiceExceptionAndNotPersistEventWhenSourceDifferFromSourceAssignedToApproval() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var event = randomEvent(customerIdentifier, randomUri());
 
     when(approvalRepository.findByHandle(event.handle()))
@@ -80,9 +82,9 @@ class EventServiceImplTest {
     assertThrows(SourceMismatchException.class, () -> eventService.receive(event));
   }
 
-  private static SourceChangedEvent randomEvent(UUID customerIdentifier, URI source) {
+  private static SourceChangedEvent randomEvent(CustomerIdentifier customerIdentifier, URI source) {
     return SourceChangedEvent.create(
-        randomUUID().toString(),
+        randomCustomerIdentifier().toString(),
         source,
         randomHandle(),
         Instant.now(),

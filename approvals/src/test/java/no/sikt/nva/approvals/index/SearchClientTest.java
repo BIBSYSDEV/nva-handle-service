@@ -3,6 +3,8 @@ package no.sikt.nva.approvals.index;
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
+import static no.sikt.nva.approvals.utils.TestUtils.randomOrganizationIdentifier;
+import static no.sikt.nva.approvals.utils.TestUtils.randomPersonIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -220,7 +222,7 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByPersonIdentifier() {
-    var personIdentifier = person().id();
+    var personIdentifier = person().id().value();
 
     assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(personIdentifier));
   }
@@ -253,7 +255,7 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByOrganizationIdentifier() {
-    var organizationIdentifier = organization().id();
+    var organizationIdentifier = organization().id().value();
 
     assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(organizationIdentifier));
   }
@@ -301,7 +303,7 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByPersonFilter() {
-    var personIdentifier = person().id();
+    var personIdentifier = person().id().value();
 
     assertEquals(List.of(SEARCHABLE_DOCUMENT), searchByPerson(personIdentifier));
   }
@@ -313,7 +315,7 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByOrganizationFilter() {
-    var organizationIdentifier = organization().id();
+    var organizationIdentifier = organization().id().value();
 
     assertEquals(
         List.of(SEARCHABLE_DOCUMENT),
@@ -518,8 +520,10 @@ class SearchClientTest {
   private static FramedClinicalTrial randomTrial() {
     return new FramedClinicalTrial(
         randomString(),
-        Set.of(new Investigator(cristinUri("person"), randomString(), randomString())),
-        Set.of(new TrialSite(cristinUri("organization"), randomString())));
+        Set.of(
+            new Investigator(
+                randomPersonIdentifier().toId(randomString()), randomString(), randomString())),
+        Set.of(new TrialSite(randomOrganizationIdentifier().toId(randomString()), randomString())));
   }
 
   private static URI cristinUri(String resource) {

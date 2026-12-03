@@ -12,6 +12,7 @@ import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.ApprovalActivity;
 import no.sikt.nva.approvals.domain.ApprovalRevision;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 
@@ -20,7 +21,7 @@ import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 public record ApprovalRevisionDao(
     SortableIdentifier identifier,
     UUID approvalIdentifier,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     String clientIdentifier,
     Instant createdDate,
     ApprovalActivity activity,

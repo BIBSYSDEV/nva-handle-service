@@ -3,6 +3,8 @@ package no.sikt.nva.approvals.index;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifier;
+import static no.sikt.nva.approvals.utils.TestUtils.randomOrganizationIdentifier;
+import static no.sikt.nva.approvals.utils.TestUtils.randomPersonIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -12,13 +14,13 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.net.URI;
 import java.util.Set;
 import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
 import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
-import nva.commons.core.paths.UriWrapper;
+import no.unit.nva.identifiers.OrganizationIdentifier;
+import no.unit.nva.identifiers.PersonIdentifier;
 import org.junit.jupiter.api.Test;
 
 class IndexDocumentTest {
@@ -69,7 +71,7 @@ class IndexDocumentTest {
 
   @Test
   void shouldCreateIndexDocumentWithInvestigatorsAsPersons() {
-    var personIdentifier = randomString();
+    var personIdentifier = randomPersonIdentifier();
     var investigator = investigator(personIdentifier);
     var trial = new FramedClinicalTrial(randomString(), Set.of(investigator), Set.of());
 
@@ -82,7 +84,7 @@ class IndexDocumentTest {
 
   @Test
   void shouldCreateIndexDocumentWithTrialSitesAsOrganizations() {
-    var organizationIdentifier = randomString();
+    var organizationIdentifier = randomOrganizationIdentifier();
     var trialSite = trialSite(organizationIdentifier);
     var trial = new FramedClinicalTrial(randomString(), Set.of(), Set.of(trialSite));
 
@@ -150,16 +152,16 @@ class IndexDocumentTest {
 
   @Test
   void shouldAddPersonIdentifierToFreeText() {
-    var personIdentifier = randomString();
+    var personIdentifier = randomPersonIdentifier();
     var trial =
         new FramedClinicalTrial(
             randomString(),
             Set.of(investigator(personIdentifier)),
-            Set.of(trialSite(randomString())));
+            Set.of(trialSite(randomOrganizationIdentifier())));
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
 
-    assertThat(indexDocument.freeText(), hasItem(personIdentifier));
+    assertThat(indexDocument.freeText(), hasItem(personIdentifier.value()));
   }
 
   @Test
@@ -173,16 +175,16 @@ class IndexDocumentTest {
 
   @Test
   void shouldAddOrganizationIdentifierToFreeText() {
-    var organizationIdentifier = randomString();
+    var organizationIdentifier = randomOrganizationIdentifier();
     var trial =
         new FramedClinicalTrial(
             randomString(),
-            Set.of(investigator(randomString())),
+            Set.of(investigator(randomPersonIdentifier())),
             Set.of(trialSite(organizationIdentifier)));
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
 
-    assertThat(indexDocument.freeText(), hasItem(organizationIdentifier));
+    assertThat(indexDocument.freeText(), hasItem(organizationIdentifier.value()));
   }
 
   @Test
@@ -211,8 +213,10 @@ class IndexDocumentTest {
     var trial =
         new FramedClinicalTrial(
             randomString(),
-            Set.of(investigator(randomString())),
-            Set.of(trialSite(randomString(), sharedName), trialSite(randomString(), sharedName)));
+            Set.of(investigator(randomPersonIdentifier())),
+            Set.of(
+                trialSite(randomOrganizationIdentifier(), sharedName),
+                trialSite(randomOrganizationIdentifier(), sharedName)));
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
 
@@ -224,7 +228,7 @@ class IndexDocumentTest {
     var trial =
         new FramedClinicalTrial(
             randomString(),
-            Set.of(investigator(randomString())),
+            Set.of(investigator(randomPersonIdentifier())),
             Set.of(new TrialSite(null, randomString())));
 
     var indexDocument = IndexDocument.create(trial, randomApproval(randomHandle()));
@@ -234,26 +238,20 @@ class IndexDocumentTest {
 
   private static FramedClinicalTrial framedClinicalTrial() {
     return new FramedClinicalTrial(
-        randomString(), Set.of(investigator(randomString())), Set.of(trialSite(randomString())));
+        randomString(),
+        Set.of(investigator(randomPersonIdentifier())),
+        Set.of(trialSite(randomOrganizationIdentifier())));
   }
 
-  private static Investigator investigator(String personIdentifier) {
-    return new Investigator(cristinUri(PERSON, personIdentifier), randomString(), randomString());
+  private static Investigator investigator(PersonIdentifier personIdentifier) {
+    return new Investigator(personIdentifier.toId(HOST), randomString(), randomString());
   }
 
-  private static TrialSite trialSite(String organizationIdentifier) {
+  private static TrialSite trialSite(OrganizationIdentifier organizationIdentifier) {
     return trialSite(organizationIdentifier, randomString());
   }
 
-  private static TrialSite trialSite(String organizationIdentifier, String name) {
-    return new TrialSite(cristinUri(ORGANIZATION, organizationIdentifier), name);
-  }
-
-  private static URI cristinUri(String resource, String identifier) {
-    return UriWrapper.fromHost(HOST)
-        .addChild(CRISTIN)
-        .addChild(resource)
-        .addChild(identifier)
-        .getUri();
+  private static TrialSite trialSite(OrganizationIdentifier organizationIdentifier, String name) {
+    return new TrialSite(organizationIdentifier.toId(HOST), name);
   }
 }

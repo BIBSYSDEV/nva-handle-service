@@ -7,6 +7,7 @@ import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_UNAUTHORIZED;
 import static java.net.HttpURLConnection.HTTP_UNSUPPORTED_TYPE;
 import static java.util.UUID.randomUUID;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
@@ -27,7 +28,6 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.ApprovalNotFoundException;
 import no.sikt.nva.approvals.domain.ApprovalServiceException;
@@ -36,6 +36,7 @@ import no.sikt.nva.approvals.domain.SourceMismatchException;
 import no.sikt.nva.approvals.events.CloudEvent;
 import no.sikt.nva.approvals.events.EventService;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -50,10 +51,10 @@ class ReceiveEventHandlerTest {
   private static final Context CONTEXT = new FakeContext();
   private static final Environment ENVIRONMENT = new Environment();
   private static final String SPEC_VERSION = "1.0";
-  private static final UUID CUSTOMER_IDENTIFIER = randomUUID();
+  private static final CustomerIdentifier CUSTOMER_IDENTIFIER = randomCustomerIdentifier();
   private static final URI CUSTOMER_ID =
       UriWrapper.fromUri("https://api.nva.unit.no/customer/")
-          .addChild(CUSTOMER_IDENTIFIER.toString())
+          .addChild(CUSTOMER_IDENTIFIER.value().toString())
           .getUri();
   private static final String CLIENT_ID = randomString();
   private static final String APPROVAL_NOT_FOUND_MESSAGE = "Approval not found for handle %s";

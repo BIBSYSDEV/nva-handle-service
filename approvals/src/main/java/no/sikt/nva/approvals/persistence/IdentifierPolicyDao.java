@@ -12,17 +12,17 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.SourceConfig;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 
 @JsonTypeInfo(use = Id.NAME, property = "type")
 @JsonTypeName("IdentifierPolicy")
 public record IdentifierPolicyDao(
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     Set<String> allowedIdentifierNames,
     List<SourceConfig> sourceConfigs,
     Instant createdDate)
@@ -38,7 +38,9 @@ public record IdentifierPolicyDao(
   }
 
   public static IdentifierPolicyDao fromIdentifierPolicy(
-      UUID customerIdentifier, IdentifierPolicy identifierPolicy, Instant createdDate) {
+      CustomerIdentifier customerIdentifier,
+      IdentifierPolicy identifierPolicy,
+      Instant createdDate) {
     return new IdentifierPolicyDao(
         customerIdentifier,
         identifierPolicy.allowedIdentifierNames(),
@@ -51,7 +53,7 @@ public record IdentifierPolicyDao(
         .orElseThrow();
   }
 
-  public static Key primaryKey(UUID customerIdentifier) {
+  public static Key primaryKey(CustomerIdentifier customerIdentifier) {
     return Key.builder()
         .partitionValue(customerKey(customerIdentifier))
         .sortValue(IDENTIFIER_POLICY_SORT_KEY)
@@ -75,7 +77,7 @@ public record IdentifierPolicyDao(
         .build();
   }
 
-  private static String customerKey(UUID customerIdentifier) {
+  private static String customerKey(CustomerIdentifier customerIdentifier) {
     return CUSTOMER_KEY.formatted(customerIdentifier);
   }
 }

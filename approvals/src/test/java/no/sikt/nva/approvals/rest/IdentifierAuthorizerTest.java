@@ -1,7 +1,7 @@
 package no.sikt.nva.approvals.rest;
 
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
-import static java.util.UUID.randomUUID;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifiers;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceConfig;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
@@ -19,16 +19,15 @@ import static org.mockito.Mockito.when;
 import java.net.URI;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.IdentifierPolicyService;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import nva.commons.apigateway.exceptions.UnauthorizedException;
-import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +36,6 @@ class IdentifierAuthorizerTest {
   private static final String BACKEND_SCOPE = "https://api.nva.unit.no/scopes/backend";
   private static final String THIRD_PARTY_SCOPE =
       "https://api.nva.unit.no/scopes/third-party/approval-upsert";
-  private static final String CUSTOMER_PATH = "customer";
   private static final String LOCALHOST = "localhost";
   private static final String REK = "REK";
   private IdentifierPolicyService identifierPolicyService;
@@ -51,7 +49,7 @@ class IdentifierAuthorizerTest {
 
   @Test
   void shouldAllowIdentifiersWhenAllNamesAreAllowedForCustomer() throws Exception {
-    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(randomUUID()));
+    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(randomCustomerIdentifier()));
     var namedIdentifier = new NamedIdentifier(REK, randomString());
     var sourceConfig = randomSourceConfig();
     when(identifierPolicyService.getIdentifierPolicy(any()))
@@ -65,7 +63,7 @@ class IdentifierAuthorizerTest {
 
   @Test
   void shouldRejectIdentifiersWhenNameIsNotAllowedForCustomer() throws Exception {
-    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(randomUUID()));
+    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(randomCustomerIdentifier()));
     var namedIdentifier = new NamedIdentifier(REK, randomString());
     var sourceConfig = randomSourceConfig();
     when(identifierPolicyService.getIdentifierPolicy(any()))
@@ -84,7 +82,7 @@ class IdentifierAuthorizerTest {
 
   @Test
   void shouldThrowForbiddenWhenSourceDoesNotMatchSourceInCustomerConfig() throws Exception {
-    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(randomUUID()));
+    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(randomCustomerIdentifier()));
     var source = randomUri();
     when(identifierPolicyService.getIdentifierPolicy(any()))
         .thenReturn(new IdentifierPolicy(Set.of(REK), List.of(randomSourceConfig())));
@@ -101,8 +99,8 @@ class IdentifierAuthorizerTest {
 
   @Test
   void shouldLookUpPolicyForCurrentCustomerOfTheRequest() throws Exception {
-    var customerIdentifier = randomUUID();
-    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(customerIdentifier));
+    var customerIdentifier = randomCustomerIdentifier();
+    var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerIdentifier.toId(LOCALHOST));
     when(identifierPolicyService.getIdentifierPolicy(customerIdentifier))
         .thenReturn(IdentifierPolicy.ALLOW_ALL);
 
@@ -114,7 +112,7 @@ class IdentifierAuthorizerTest {
 
   @Test
   void shouldNotCheckPolicyWhenClientIsInternalBackend() throws Exception {
-    var requestInfo = requestInfo(BACKEND_SCOPE, customerUri(randomUUID()));
+    var requestInfo = requestInfo(BACKEND_SCOPE, customerUri(randomCustomerIdentifier()));
 
     assertDoesNotThrow(
         () ->
@@ -126,7 +124,7 @@ class IdentifierAuthorizerTest {
 
   @Test
   void shouldReturnCurrentCustomerWhenClientIsInternalBackend() throws Exception {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var requestInfo = requestInfo(BACKEND_SCOPE, customerUri(customerIdentifier));
 
     assertEquals(
@@ -137,7 +135,7 @@ class IdentifierAuthorizerTest {
 
   @Test
   void shouldReturnCurrentCustomerWhenClientIsExternal() throws Exception {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var requestInfo = requestInfo(THIRD_PARTY_SCOPE, customerUri(customerIdentifier));
     when(identifierPolicyService.getIdentifierPolicy(any())).thenReturn(IdentifierPolicy.ALLOW_ALL);
 
@@ -158,11 +156,8 @@ class IdentifierAuthorizerTest {
                 requestInfo, randomIdentifiers(), randomUri()));
   }
 
-  private static URI customerUri(UUID customerIdentifier) {
-    return UriWrapper.fromHost(LOCALHOST)
-        .addChild(CUSTOMER_PATH)
-        .addChild(customerIdentifier.toString())
-        .getUri();
+  private static URI customerUri(CustomerIdentifier customerIdentifier) {
+    return customerIdentifier.toId(LOCALHOST);
   }
 
   private static RequestInfo requestInfo(String scope, URI customerId) throws Exception {

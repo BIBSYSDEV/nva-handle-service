@@ -4,11 +4,11 @@ import static no.sikt.nva.approvals.utils.RequestUtils.getCustomerIdentifier;
 
 import java.net.URI;
 import java.util.Collection;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.IdentifierPolicyService;
 import no.sikt.nva.approvals.domain.IdentifierPolicyServiceImpl;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
@@ -30,7 +30,7 @@ public class IdentifierAuthorizer {
     return new IdentifierAuthorizer(IdentifierPolicyServiceImpl.defaultInstance(environment));
   }
 
-  public UUID authorizeIdentifiersAndSource(
+  public CustomerIdentifier authorizeIdentifiersAndSource(
       RequestInfo requestInfo, Collection<NamedIdentifier> namedIdentifiers, URI source)
       throws ApiGatewayException {
     var customerIdentifier = getCustomerIdentifier(requestInfo);
@@ -44,7 +44,7 @@ public class IdentifierAuthorizer {
   }
 
   private static void authorizeSource(
-      URI source, IdentifierPolicy identifierPolicy, UUID customerIdentifier)
+      URI source, IdentifierPolicy identifierPolicy, CustomerIdentifier customerIdentifier)
       throws ApiGatewayException {
     if (!identifierPolicy.allowsSource(source)) {
       throw new ForbiddenException(
@@ -52,9 +52,10 @@ public class IdentifierAuthorizer {
     }
   }
 
-  private IdentifierPolicy resolveIdentifierPolicy(RequestInfo requestInfo, UUID customerId) {
+  private IdentifierPolicy resolveIdentifierPolicy(
+      RequestInfo requestInfo, CustomerIdentifier customerIdentifier) {
     return requestInfo.clientIsInternalBackend()
         ? IdentifierPolicy.ALLOW_ALL
-        : identifierPolicyService.getIdentifierPolicy(customerId);
+        : identifierPolicyService.getIdentifierPolicy(customerIdentifier);
   }
 }

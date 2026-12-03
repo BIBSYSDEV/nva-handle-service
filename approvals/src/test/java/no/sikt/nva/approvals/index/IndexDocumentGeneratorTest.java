@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.nio.file.Path;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.Content;
+import no.unit.nva.identifiers.PersonIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -59,7 +60,10 @@ class IndexDocumentGeneratorTest {
     var indexDocument = generator.generate(snapshot, approval);
 
     assertThat(
-        indexDocument.persons().stream().map(IndexDocument.Person::id).toList(),
+        indexDocument.persons().stream()
+            .map(IndexDocument.Person::id)
+            .map(PersonIdentifier::value)
+            .toList(),
         hasItems(FIRST_INVESTIGATOR_ID, SECOND_INVESTIGATOR_ID));
   }
 
