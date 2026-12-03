@@ -3,6 +3,8 @@ package no.sikt.nva.approvals.index;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifier;
+import static no.sikt.nva.approvals.utils.TestUtils.randomOrganizationIdentifier;
+import static no.sikt.nva.approvals.utils.TestUtils.randomPersonIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -12,21 +14,18 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.net.URI;
 import java.util.Set;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
 import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
-import nva.commons.core.paths.UriWrapper;
+import no.unit.nva.identifiers.OrganizationIdentifier;
+import no.unit.nva.identifiers.PersonIdentifier;
 import org.junit.jupiter.api.Test;
 
 class IndexDocumentTest {
 
   private static final String HOST = randomUri().getHost();
-  private static final String CRISTIN = "cristin";
-  private static final String PERSON = "person";
-  private static final String ORGANIZATION = "organization";
 
   @Test
   void shouldCreateIndexDocumentWithIdentifierOfApproval() {
@@ -69,7 +68,7 @@ class IndexDocumentTest {
 
   @Test
   void shouldCreateIndexDocumentWithPersonsOfSource() {
-    var personIdentifier = randomString();
+    var personIdentifier = randomPersonIdentifier();
     var person = sourcePerson(personIdentifier);
     var source = new IndexFraming(randomString(), Set.of(person), Set.of());
 
@@ -82,7 +81,7 @@ class IndexDocumentTest {
 
   @Test
   void shouldCreateIndexDocumentWithOrganizationsOfSource() {
-    var organizationIdentifier = randomString();
+    var organizationIdentifier = randomOrganizationIdentifier();
     var organization = sourceOrganization(organizationIdentifier);
     var source = new IndexFraming(randomString(), Set.of(), Set.of(organization));
 
@@ -150,16 +149,16 @@ class IndexDocumentTest {
 
   @Test
   void shouldAddPersonIdentifierToFreeText() {
-    var personIdentifier = randomString();
+    var personIdentifier = randomPersonIdentifier();
     var source =
         new IndexFraming(
             randomString(),
             Set.of(sourcePerson(personIdentifier)),
-            Set.of(sourceOrganization(randomString())));
+            Set.of(sourceOrganization(randomOrganizationIdentifier())));
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
-    assertThat(indexDocument.freeText(), hasItem(personIdentifier));
+    assertThat(indexDocument.freeText(), hasItem(personIdentifier.value()));
   }
 
   @Test
@@ -173,16 +172,16 @@ class IndexDocumentTest {
 
   @Test
   void shouldAddOrganizationIdentifierToFreeText() {
-    var organizationIdentifier = randomString();
+    var organizationIdentifier = randomOrganizationIdentifier();
     var source =
         new IndexFraming(
             randomString(),
-            Set.of(sourcePerson(randomString())),
+            Set.of(sourcePerson(randomPersonIdentifier())),
             Set.of(sourceOrganization(organizationIdentifier)));
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
-    assertThat(indexDocument.freeText(), hasItem(organizationIdentifier));
+    assertThat(indexDocument.freeText(), hasItem(organizationIdentifier.value()));
   }
 
   @Test
@@ -211,10 +210,10 @@ class IndexDocumentTest {
     var source =
         new IndexFraming(
             randomString(),
-            Set.of(sourcePerson(randomString())),
+            Set.of(sourcePerson(randomPersonIdentifier())),
             Set.of(
-                sourceOrganization(randomString(), sharedName),
-                sourceOrganization(randomString(), sharedName)));
+                sourceOrganization(randomOrganizationIdentifier(), sharedName),
+                sourceOrganization(randomOrganizationIdentifier(), sharedName)));
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
 
@@ -226,7 +225,7 @@ class IndexDocumentTest {
     var source =
         new IndexFraming(
             randomString(),
-            Set.of(sourcePerson(randomString())),
+            Set.of(sourcePerson(randomPersonIdentifier())),
             Set.of(new SourceOrganization(null, randomString())));
 
     var indexDocument = IndexDocument.create(source, randomApproval(randomHandle()));
@@ -237,27 +236,21 @@ class IndexDocumentTest {
   private static IndexFraming indexFraming() {
     return new IndexFraming(
         randomString(),
-        Set.of(sourcePerson(randomString())),
-        Set.of(sourceOrganization(randomString())));
+        Set.of(sourcePerson(randomPersonIdentifier())),
+        Set.of(sourceOrganization(randomOrganizationIdentifier())));
   }
 
-  private static SourcePerson sourcePerson(String personIdentifier) {
-    return new SourcePerson(cristinUri(PERSON, personIdentifier), randomString(), randomString());
+  private static SourcePerson sourcePerson(PersonIdentifier personIdentifier) {
+    return new SourcePerson(personIdentifier.toId(HOST), randomString(), randomString());
   }
 
-  private static SourceOrganization sourceOrganization(String organizationIdentifier) {
+  private static SourceOrganization sourceOrganization(
+      OrganizationIdentifier organizationIdentifier) {
     return sourceOrganization(organizationIdentifier, randomString());
   }
 
-  private static SourceOrganization sourceOrganization(String organizationIdentifier, String name) {
-    return new SourceOrganization(cristinUri(ORGANIZATION, organizationIdentifier), name);
-  }
-
-  private static URI cristinUri(String resource, String identifier) {
-    return UriWrapper.fromHost(HOST)
-        .addChild(CRISTIN)
-        .addChild(resource)
-        .addChild(identifier)
-        .getUri();
+  private static SourceOrganization sourceOrganization(
+      OrganizationIdentifier organizationIdentifier, String name) {
+    return new SourceOrganization(organizationIdentifier.toId(HOST), name);
   }
 }

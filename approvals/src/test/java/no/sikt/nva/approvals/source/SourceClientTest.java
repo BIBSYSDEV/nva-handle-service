@@ -5,7 +5,7 @@ import static java.net.HttpURLConnection.HTTP_INTERNAL_ERROR;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static java.net.HttpURLConnection.HTTP_UNAUTHORIZED;
-import static java.util.UUID.randomUUID;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -29,13 +29,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.BearerToken;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NoAuthentication;
 import no.sikt.nva.approvals.domain.OAuth2ClientCredentials;
 import no.sikt.nva.approvals.domain.SourceAuthentication;
 import no.sikt.nva.approvals.domain.SourceConfig;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,7 +63,7 @@ class SourceClientTest {
   private String accessToken;
   private String bearerTokenKey;
   private String bearerToken;
-  private UUID customerIdentifier;
+  private CustomerIdentifier customerIdentifier;
   private IdentifierPolicy identifierPolicy;
 
   @BeforeEach
@@ -75,7 +75,7 @@ class SourceClientTest {
     accessToken = randomString();
     bearerTokenKey = randomString();
     bearerToken = randomString();
-    customerIdentifier = randomUUID();
+    customerIdentifier = randomCustomerIdentifier();
     identifierPolicy = IdentifierPolicy.DENY_ALL;
     stubTokenEndpoint(tokenUri, HTTP_OK);
     sourceClient =

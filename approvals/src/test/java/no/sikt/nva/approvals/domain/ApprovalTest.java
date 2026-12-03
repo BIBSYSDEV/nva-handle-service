@@ -2,6 +2,7 @@ package no.sikt.nva.approvals.domain;
 
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
@@ -36,14 +37,15 @@ class ApprovalTest {
 
   @Test
   void shouldThrowCustomerMismatchWhenCustomerDiffers() {
-    var approval = randomApproval(randomUri(), randomHandle(), randomUUID());
+    var approval = randomApproval(randomUri(), randomHandle(), randomCustomerIdentifier());
 
-    assertThrows(CustomerMismatchException.class, () -> approval.ensureOwnedBy(randomUUID()));
+    assertThrows(
+        CustomerMismatchException.class, () -> approval.ensureOwnedBy(randomCustomerIdentifier()));
   }
 
   @Test
   void shouldThrowSourceMismatchWhenSourceDiffers() {
-    var approval = randomApproval(randomUri(), randomHandle(), randomUUID());
+    var approval = randomApproval(randomUri(), randomHandle(), randomCustomerIdentifier());
 
     assertThrows(SourceMismatchException.class, () -> approval.ensureSourceIs(randomUri()));
   }

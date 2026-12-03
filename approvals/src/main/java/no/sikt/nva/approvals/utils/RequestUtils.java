@@ -17,6 +17,7 @@ import no.sikt.nva.approvals.domain.ChangeNotFoundException;
 import no.sikt.nva.approvals.domain.CustomerMismatchException;
 import no.sikt.nva.approvals.domain.InvalidCursorException;
 import no.sikt.nva.approvals.domain.SourceMismatchException;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
@@ -29,7 +30,6 @@ import nva.commons.apigateway.exceptions.PreconditionFailedException;
 import nva.commons.apigateway.exceptions.UnauthorizedException;
 import nva.commons.core.Environment;
 import nva.commons.core.StringUtils;
-import nva.commons.core.paths.UriWrapper;
 
 public final class RequestUtils {
 
@@ -69,12 +69,10 @@ public final class RequestUtils {
         .orElseThrow(failure -> badRequest(INVALID_CURSOR_MESSAGE, CURSOR_QUERY_PARAMETER));
   }
 
-  public static UUID getCustomerIdentifier(RequestInfo requestInfo) throws UnauthorizedException {
-    var customerId = requestInfo.getCurrentCustomer();
-    return attempt(() -> UriWrapper.fromUri(customerId))
-        .map(UriWrapper::getLastPathElement)
-        .map(UUID::fromString)
-        .orElseThrow();
+  public static CustomerIdentifier getCustomerIdentifier(RequestInfo requestInfo)
+      throws UnauthorizedException {
+    var customer = requestInfo.getCurrentCustomer();
+    return attempt(() -> CustomerIdentifier.fromUri(customer)).orElseThrow();
   }
 
   public static String getClientIdentifier(RequestInfo requestInfo) throws UnauthorizedException {

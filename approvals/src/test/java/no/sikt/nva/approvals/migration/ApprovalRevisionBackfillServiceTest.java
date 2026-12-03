@@ -3,9 +3,9 @@ package no.sikt.nva.approvals.migration;
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.domain.ApprovalActivity.CREATE_APPROVAL;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomRevision;
-import static no.sikt.nva.approvals.utils.UriConstants.version;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -115,7 +115,7 @@ class ApprovalRevisionBackfillServiceTest {
   }
 
   private Approval approvalWithoutRevision() {
-    var approval = randomApproval(randomUri(), randomHandle(), randomUUID());
+    var approval = randomApproval(randomUri(), randomHandle(), randomCustomerIdentifier());
     when(changeRepository.findLatestRevision(approval.identifier())).thenReturn(Optional.empty());
     when(approvalRepository.findByApprovalIdentifier(approval.identifier()))
         .thenReturn(Optional.of(approval));

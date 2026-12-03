@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 
 @JsonTypeName("SourceChangedEvent")
@@ -13,7 +14,7 @@ public record SourceChangedMessage(
     SortableIdentifier eventIdentifier,
     String cloudEventIdentifier,
     UUID approvalIdentifier,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     String clientIdentifier,
     URI handle,
     URI source,

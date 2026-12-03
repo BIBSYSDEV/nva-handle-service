@@ -4,6 +4,7 @@ import static java.time.temporal.ChronoUnit.MICROS;
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.utils.TestUtils.randomAgent;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifierQueryObject;
@@ -540,7 +541,7 @@ class ApprovalServiceTest {
   @Test
   void shouldSetCustomerIdentifierOnCreate()
       throws SQLException, ApprovalServiceException, ApprovalConflictException {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     when(handleDatabase.createHandle(eq(HANDLE_PREFIX), any(URI.class), eq(connection)))
         .thenReturn(randomHandle().value());
     doNothing().when(approvalRepository).save((ApprovalRevision) any());

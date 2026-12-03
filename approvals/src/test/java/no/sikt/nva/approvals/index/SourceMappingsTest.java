@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceMappings.CTIS_CLINICAL_TRIAL;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,10 +10,10 @@ import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NoAuthentication;
 import no.sikt.nva.approvals.domain.SourceConfig;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,7 +22,7 @@ class SourceMappingsTest {
 
   private static final URI BASE_URI = URI.create("https://api.example.org/trials/");
   private static final URI SOURCE = URI.create("https://api.example.org/trials/1");
-  private static final UUID CUSTOMER = UUID.randomUUID();
+  private static final CustomerIdentifier CUSTOMER = randomCustomerIdentifier();
 
   @Test
   void shouldFindMappingByName() {

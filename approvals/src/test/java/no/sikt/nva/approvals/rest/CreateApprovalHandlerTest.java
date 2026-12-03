@@ -6,6 +6,7 @@ import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_CONFLICT;
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_UNAUTHORIZED;
+import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifiers;
 import static no.sikt.nva.approvals.validation.RequestConstraints.MAX_IDENTIFIERS;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
@@ -29,12 +30,12 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.ApprovalConflictException;
 import no.sikt.nva.approvals.domain.ApprovalServiceException;
 import no.sikt.nva.approvals.domain.FakeApprovalService;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -208,7 +209,7 @@ class CreateApprovalHandlerTest {
 
   @Test
   void shouldPersistCustomerIdResolvedByAuthorizer() throws Exception {
-    var customerIdentifier = UUID.randomUUID();
+    var customerIdentifier = CustomerIdentifier.fromValue(randomUUID().toString());
     when(identifierAuthorizer.authorizeIdentifiersAndSource(any(), any(), any()))
         .thenReturn(customerIdentifier);
     var request = createRequest(randomApprovalRequest(randomUri()));

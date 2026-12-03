@@ -11,6 +11,7 @@ import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.events.SourceChangedEvent;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 
 public interface ApprovalRepository {
@@ -29,7 +30,8 @@ public interface ApprovalRepository {
 
   List<NamedIdentifierQueryObject> findIdentifiers(Collection<NamedIdentifier> namedIdentifiers);
 
-  Optional<IdentifierPolicy> findIdentifierPolicy(UUID customerIdentifier);
+  Optional<IdentifierPolicy> findIdentifierPolicy(CustomerIdentifier customerIdentifier);
 
-  void saveIdentifierPolicy(UUID customerIdentifier, IdentifierPolicy identifierPolicy);
+  void saveIdentifierPolicy(
+      CustomerIdentifier customerIdentifier, IdentifierPolicy identifierPolicy);
 }

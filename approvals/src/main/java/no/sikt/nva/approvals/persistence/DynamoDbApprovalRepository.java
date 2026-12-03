@@ -28,6 +28,7 @@ import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.events.SourceChangedEvent;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
@@ -168,12 +169,13 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
   }
 
   @Override
-  public Optional<IdentifierPolicy> findIdentifierPolicy(UUID customerIdentifier) {
+  public Optional<IdentifierPolicy> findIdentifierPolicy(CustomerIdentifier customerIdentifier) {
     return fetchIdentifierPolicy(customerIdentifier).map(IdentifierPolicyDao::toIdentifierPolicy);
   }
 
   @Override
-  public void saveIdentifierPolicy(UUID customerIdentifier, IdentifierPolicy identifierPolicy) {
+  public void saveIdentifierPolicy(
+      CustomerIdentifier customerIdentifier, IdentifierPolicy identifierPolicy) {
     var createdDate =
         fetchIdentifierPolicy(customerIdentifier)
             .map(IdentifierPolicyDao::createdDate)
@@ -271,7 +273,8 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
         .toList();
   }
 
-  private Optional<IdentifierPolicyDao> fetchIdentifierPolicy(UUID customerIdentifier) {
+  private Optional<IdentifierPolicyDao> fetchIdentifierPolicy(
+      CustomerIdentifier customerIdentifier) {
     return Optional.ofNullable(table.getItem(IdentifierPolicyDao.primaryKey(customerIdentifier)))
         .map(EnhancedDocument::toJson)
         .map(IdentifierPolicyDao::fromJson);

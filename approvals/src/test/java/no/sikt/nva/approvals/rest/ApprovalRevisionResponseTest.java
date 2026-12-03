@@ -8,7 +8,6 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomRevision;
 import static no.sikt.nva.approvals.utils.UriConstants.approvalId;
 import static no.sikt.nva.approvals.utils.UriConstants.changeId;
 import static no.sikt.nva.approvals.utils.UriConstants.clientId;
-import static no.sikt.nva.approvals.utils.UriConstants.customerId;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
@@ -80,7 +79,7 @@ class ApprovalRevisionResponseTest {
     var response = ApprovalRevisionResponse.create(revision, API_HOST);
 
     var customer = response.wasGeneratedBy().wasAssociatedWith().actedOnBehalfOf();
-    var expectedCustomer = customerId(API_HOST, revision.approval().customerIdentifier());
+    var expectedCustomer = revision.approval().customerIdentifier().toId(API_HOST);
     assertThat(customer, equalTo(expectedCustomer));
   }
 

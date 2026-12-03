@@ -16,6 +16,8 @@ import java.nio.file.Path;
 import java.util.Optional;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.Content;
+import no.unit.nva.identifiers.OrganizationIdentifier;
+import no.unit.nva.identifiers.PersonIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,6 +30,8 @@ class IndexDocumentGeneratorTest {
   private static final String CLINICAL_TRIAL_TITLE = "METIMMOX-2: Test Clinical Trial";
   private static final String FIRST_INVESTIGATOR_ID = "23297";
   private static final String SECOND_INVESTIGATOR_ID = "23298";
+  private static final String FIRST_TRIAL_SITE_ID = "1972.0.0.0";
+  private static final String SECOND_TRIAL_SITE_ID = "1104.0.0.0";
 
   private static final IndexDocumentGenerator UNMAPPED_GENERATOR =
       new IndexDocumentGenerator((customer, source) -> Optional.empty());
@@ -68,7 +72,10 @@ class IndexDocumentGeneratorTest {
     var indexDocument = generator.generate(snapshot, approval);
 
     assertThat(
-        indexDocument.persons().stream().map(IndexDocument.Person::id).toList(),
+        indexDocument.persons().stream()
+            .map(IndexDocument.Person::id)
+            .map(PersonIdentifier::value)
+            .toList(),
         hasItems(FIRST_INVESTIGATOR_ID, SECOND_INVESTIGATOR_ID));
   }
 
@@ -82,8 +89,12 @@ class IndexDocumentGeneratorTest {
     assertThat(
         indexDocument.organizations(),
         containsInAnyOrder(
-            new IndexDocument.Organization("1972.0.0.0", "Akershus University Hospital"),
-            new IndexDocument.Organization("1104.0.0.0", "Oslo University Hospital")));
+            new IndexDocument.Organization(
+                OrganizationIdentifier.fromValue(FIRST_TRIAL_SITE_ID),
+                "Akershus University Hospital"),
+            new IndexDocument.Organization(
+                OrganizationIdentifier.fromValue(SECOND_TRIAL_SITE_ID),
+                "Oslo University Hospital")));
   }
 
   @Test

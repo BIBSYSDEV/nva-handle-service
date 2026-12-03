@@ -11,6 +11,7 @@ import no.sikt.nva.approvals.domain.Handle;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.unit.nva.commons.json.JsonSerializable;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 
 public record ApprovalImage(
@@ -35,7 +36,7 @@ public record ApprovalImage(
   }
 
   public Approval toApproval(
-      UUID approvalIdentifier, UUID customerIdentifier, SortableIdentifier version) {
+      UUID approvalIdentifier, CustomerIdentifier customerIdentifier, SortableIdentifier version) {
     return new Approval(
         approvalIdentifier,
         identifiers.stream().map(IdentifierImage::toNamedIdentifier).toList(),
