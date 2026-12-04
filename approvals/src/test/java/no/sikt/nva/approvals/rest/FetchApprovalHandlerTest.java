@@ -95,6 +95,16 @@ class FetchApprovalHandlerTest {
   }
 
   @Test
+  void shouldReturnNotFoundWhenHtmlIsAcceptedAndApprovalDoesNotExist() {
+    handler = new FetchApprovalHandler(new FakeApprovalService(), environment);
+    var request = createRequestWithAcceptHeader(UUID.randomUUID(), "text/html");
+
+    var response = handleRequestAsString(request);
+
+    assertEquals(HTTP_NOT_FOUND, response.getStatusCode());
+  }
+
+  @Test
   void shouldReturnBadRequestWhenApprovalIdIsInvalid() {
     handler = new FetchApprovalHandler(new FakeApprovalService(), environment);
     var request = createRequestWithInvalidId();
