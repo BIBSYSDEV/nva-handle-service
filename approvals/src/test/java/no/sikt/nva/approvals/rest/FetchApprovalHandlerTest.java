@@ -158,7 +158,7 @@ class FetchApprovalHandlerTest {
     var landingPage = "https://%s/approval/%s".formatted(FRONTEND_DOMAIN, approvalId);
     assertEquals(HTTP_SEE_OTHER, response.getStatusCode());
     assertEquals(landingPage, response.getHeaders().get(HttpHeaders.LOCATION));
-    assertEquals("<a href=\"%s\">%s</a>".formatted(landingPage, landingPage), response.getBody());
+    assertThat(response.getHeaders().get(HttpHeaders.VARY), containsString(HttpHeaders.ACCEPT));
   }
 
   @ParameterizedTest
