@@ -23,6 +23,10 @@ Parameters:
     Type: "AWS::SSM::Parameter::Value<String>"
     Description: The Api domain
     Default: /NVA/ApiDomain
+  SlackSnsArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: SNS topic that forwards alarms to Slack
+    Default: /NVA/Monitoring/SlackSnsArn
   CustomDomainBasePath:
     Type: String
     Description: Base path mapping in CustomDomain
@@ -80,6 +84,7 @@ Parameters:
 
 Conditions:
   IsProd: !Equals [!Ref ApiDomain, "api.nva.unit.no"]
+  IsE2E: !Equals [!Ref ApiDomain, "api.e2e.nva.aws.unit.no"]
 
 Globals:
   Function:
@@ -249,6 +254,8 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref SlackSnsArn
 
   BatchJobDlqAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -265,6 +272,8 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref SlackSnsArn
 
   BatchJobWorkDlqAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -281,6 +290,8 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref SlackSnsArn
 
   IndexApprovalDlqAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -297,6 +308,8 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref SlackSnsArn
 
   ApprovalsStreamDlqAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -313,6 +326,8 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref SlackSnsArn
 
   ApprovalsStreamPipeRole:
     Type: AWS::IAM::Role
@@ -925,6 +940,31 @@ Resources:
             Method: get
             RestApiId: !Ref NvaApprovalsApi
 
+  NvaFetchApprovalViewFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${NvaFetchApprovalViewFunction}"
+      RetentionInDays: 90
+
+  NvaFetchApprovalViewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Returns the view of the source of an approval
+      CodeUri: approvals
+      Handler: no.sikt.nva.approvals.rest.FetchApprovalViewHandler::handleRequest
+      Policies:
+        - !Ref DynamoDbTableAccessPolicy
+      Environment:
+        Variables:
+          TABLE: !Ref ApprovalsTable
+      Events:
+        FetchApprovalView:
+          Type: Api
+          Properties:
+            Path: /{approvalId}/view
+            Method: get
+            RestApiId: !Ref NvaApprovalsApi
+
   NvaCreateSnapshotFunctionLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -1026,6 +1066,57 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/lambda/${NvaIndexApprovalFunction}"
       RetentionInDays: 90
+
+  SourceViewFailureMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref NvaIndexApprovalFunctionLogGroup
+      FilterPattern: '"Could not update the source view"'
+      MetricTransformations:
+        - MetricNamespace: !Sub "NVA/Approvals/${AWS::StackName}"
+          MetricName: SourceViewFailures
+          MetricValue: "1"
+          DefaultValue: 0
+
+  SourceViewFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A source view could not be created from the latest snapshot
+      Namespace: !Sub "NVA/Approvals/${AWS::StackName}"
+      MetricName: SourceViewFailures
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref SlackSnsArn
+
+  UnmappedSourceMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref NvaIndexApprovalFunctionLogGroup
+      FilterPattern: '"No source mapping for approval"'
+      MetricTransformations:
+        - MetricNamespace: !Sub "NVA/Approvals/${AWS::StackName}"
+          MetricName: UnmappedSources
+          MetricValue: "1"
+          DefaultValue: 0
+
+  UnmappedSourceAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A basic source view was created for a source without a mapping
+      Namespace: !Sub "NVA/Approvals/${AWS::StackName}"
+      MetricName: UnmappedSources
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [IsE2E, !Ref AWS::NoValue, [!Ref SlackSnsArn]]
 
   NvaIndexApprovalFunction:
     Type: AWS::Serverless::Function

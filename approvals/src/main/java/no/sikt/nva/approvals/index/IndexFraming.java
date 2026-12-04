@@ -7,27 +7,24 @@ import java.net.URI;
 import java.util.Set;
 import no.unit.nva.commons.json.JsonUtils;
 
-public record FramedClinicalTrial(
-    String title, Set<Investigator> persons, Set<TrialSite> organizations) {
+public record IndexFraming(
+    String title, Set<SourcePerson> persons, Set<SourceOrganization> organizations) {
 
   private static final String PARSING_INDEX_DOCUMENT_MESSAGE =
-      "Failed to parse FramedClinicalTrial from json";
+      "Failed to parse IndexFraming from json";
 
-  public static FramedClinicalTrial fromJson(String json) {
-    return attempt(() -> JsonUtils.dtoObjectMapper.readValue(json, FramedClinicalTrial.class))
+  public static IndexFraming fromJson(String json) {
+    return attempt(() -> JsonUtils.dtoObjectMapper.readValue(json, IndexFraming.class))
         .orElseThrow(failure -> new IllegalArgumentException(PARSING_INDEX_DOCUMENT_MESSAGE));
   }
 
-  public record Investigator(
-      @JsonAlias("nvaPersonId") URI id,
-      @JsonAlias("firstName") String firstName,
-      @JsonAlias("lastName") String lastName) {
+  public record SourcePerson(@JsonAlias("nvaPersonId") URI id, String firstName, String lastName) {
 
     public String name() {
       return "%s %s".formatted(firstName, lastName);
     }
   }
 
-  public record TrialSite(
+  public record SourceOrganization(
       @JsonAlias("nvaOrganizationId") URI id, @JsonAlias("departmentName") String name) {}
 }

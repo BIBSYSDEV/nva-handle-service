@@ -18,11 +18,11 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.Investigator;
-import no.sikt.nva.approvals.index.FramedClinicalTrial.TrialSite;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import no.sikt.nva.approvals.index.IndexDocument.Organization;
 import no.sikt.nva.approvals.index.IndexDocument.Person;
+import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
+import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import nva.commons.core.StringUtils;
 import nva.commons.core.paths.UriWrapper;
 import org.apache.hc.core5.http.HttpHost;
@@ -365,7 +365,7 @@ class SearchClientTest {
     client.index(
         List.of(
             IndexDocument.create(
-                randomTrial(),
+                randomIndexFraming(),
                 randomApproval(
                     List.of(
                         new NamedIdentifier(first.name(), first.value()),
@@ -440,12 +440,12 @@ class SearchClientTest {
   }
 
   private static IndexDocument documentWithFirstName(String firstName) {
-    var trial =
-        new FramedClinicalTrial(
+    var source =
+        new IndexFraming(
             randomString(),
-            Set.of(new Investigator(cristinUri("person"), firstName, SHARED_LAST_NAME)),
-            Set.of(new TrialSite(cristinUri("organization"), randomString())));
-    return IndexDocument.create(trial, randomApproval(randomHandle()));
+            Set.of(new SourcePerson(cristinUri("person"), firstName, SHARED_LAST_NAME)),
+            Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
+    return IndexDocument.create(source, randomApproval(randomHandle()));
   }
 
   private static List<IndexDocument> searchIn(String indexName, String freeText) {
@@ -512,14 +512,14 @@ class SearchClientTest {
   }
 
   private static IndexDocument randomIndexDocument() {
-    return IndexDocument.create(randomTrial(), randomApproval(randomHandle()));
+    return IndexDocument.create(randomIndexFraming(), randomApproval(randomHandle()));
   }
 
-  private static FramedClinicalTrial randomTrial() {
-    return new FramedClinicalTrial(
+  private static IndexFraming randomIndexFraming() {
+    return new IndexFraming(
         randomString(),
-        Set.of(new Investigator(cristinUri("person"), randomString(), randomString())),
-        Set.of(new TrialSite(cristinUri("organization"), randomString())));
+        Set.of(new SourcePerson(cristinUri("person"), randomString(), randomString())),
+        Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
   }
 
   private static URI cristinUri(String resource) {

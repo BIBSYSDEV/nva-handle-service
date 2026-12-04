@@ -5,6 +5,7 @@
     "xsd": "http://www.w3.org/2001/XMLSchema#",
     "schema": "https://schema.org/",
     "prov": "http://www.w3.org/ns/prov#",
+    "nva": "https://nva.sikt.no/ontology/publication#",
     "spdx": "http://spdx.org/rdf/terms#",
     "hydra": "http://www.w3.org/ns/hydra/core#",
     "sameAs": {
@@ -114,6 +115,49 @@
       "@id": "SourceChangedEvent",
       "@context": {
         "cloudEventIdentifier": "schema:identifier"
+      }
+    },
+    "wasDerivedFrom": {
+      "@id": "prov:wasDerivedFrom",
+      "@type": "@id"
+    },
+    "BasicSourceView": {
+      "@id": "BasicSourceView",
+      "@context": {
+        "identifier": { "@id": "schema:identifier", "@type": "xsd:string" },
+        "title": { "@id": "schema:name", "@type": "xsd:string" }
+      }
+    },
+    "ClinicalTrialView": {
+      "@id": "ClinicalTrialView",
+      "@context": {
+        "@propagate": true,
+        "identifier": { "@id": "schema:identifier", "@type": "xsd:string" },
+        "title": { "@id": "schema:name", "@type": "xsd:string" },
+        "modified": { "@id": "schema:dateModified", "@type": "xsd:dateTime" },
+        "statuses": { "@id": "regionStatus", "@container": "@set" },
+        "status": { "@type": "xsd:string" },
+        "region": { "@type": "xsd:string" },
+        "events": { "@id": "event", "@container": "@set" },
+        "date": { "@type": "xsd:date" },
+        "sponsors": { "@id": "schema:sponsor", "@container": "@set" },
+        "name": { "@id": "schema:name", "@type": "xsd:string" },
+        "trialSites": { "@id": "trialSite", "@container": "@set" },
+        "departmentName": { "@type": "xsd:string" },
+        "organization": { "@id": "prov:agent" },
+        "investigator": {},
+        "person": { "@id": "prov:agent" },
+        "Organization": "nva:Organization",
+        "Person": "nva:Person",
+        "firstName": { "@id": "schema:givenName", "@type": "xsd:string" },
+        "lastName": { "@id": "schema:familyName", "@type": "xsd:string" },
+        "department": { "@type": "xsd:string" },
+        "Investigator": {
+          "@id": "Investigator",
+          "@context": {
+            "title": { "@id": "schema:honorificPrefix", "@type": "xsd:string" }
+          }
+        }
       }
     }
   }
