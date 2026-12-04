@@ -59,7 +59,8 @@ class SourceConfigTest {
         "https://source.example.org/trials/..%5Cadmin",
         "https://source.example.org/trials/%252e%252e/admin",
         "https://source.example.org/trials/%c0%ae%c0%ae/admin",
-        "https://source.example.org/trials/．．/admin"
+        "https://source.example.org/trials/．．/admin",
+        "https://source.example.org/trials/..;/admin"
       })
   void shouldNotMatchSourceThatLeavesBasePathThroughEncodedSegments(String source) {
     assertFalse(new SourceConfig(BASE_URI, new NoAuthentication()).matches(URI.create(source)));

@@ -10,7 +10,7 @@ public record SourceConfig(URI baseUri, SourceAuthentication authentication, Str
 
   private static final String BASE_URI_MESSAGE = "baseUri is mandatory";
   private static final String AUTHENTICATION_MESSAGE = "authentication is mandatory";
-  private static final Pattern UNENCODED_PATH = Pattern.compile("[A-Za-z0-9\\-._~/!$&'()*+,;=:@]*");
+  private static final Pattern UNENCODED_PATH = Pattern.compile("[A-Za-z0-9\\-._~/!$&'()*+,=:@]*");
 
   public SourceConfig {
     requireNonNull(baseUri, BASE_URI_MESSAGE);
