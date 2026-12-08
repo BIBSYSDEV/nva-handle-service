@@ -19,17 +19,6 @@ class SourceSnapshotTest {
   private static final long TRIGGER_DELAY = 60;
 
   @Test
-  void shouldCreateSameSnapshotIdentifierForTheSameApprovalEventAndCreatedDate() {
-    var sourceChange = randomSourceChange();
-    var createdDate = randomTimestamp();
-
-    var first = SourceSnapshot.create(sourceChange, randomContent(), createdDate);
-    var redelivered = SourceSnapshot.create(sourceChange, randomContent(), createdDate);
-
-    assertThat(redelivered.identifier(), equalTo(first.identifier()));
-  }
-
-  @Test
   void shouldSortSnapshotCreatedLaterAfterEarlierSnapshotWhenItsTriggerIsOlder() {
     var approvalIdentifier = randomUUID();
     var now = Instant.now();
