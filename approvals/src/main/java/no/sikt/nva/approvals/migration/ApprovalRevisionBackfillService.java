@@ -80,7 +80,7 @@ public class ApprovalRevisionBackfillService {
             URI.create("approval/context"),
             URI.create("approval/ontology"),
             Instant.now());
-    approvalRepository.updateApproval(revision, null);
+    approvalRepository.backfillRevision(revision);
     LOGGER.info(BACKFILLED_MESSAGE, revision.identifier(), approval.identifier());
     return revision;
   }

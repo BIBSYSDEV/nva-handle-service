@@ -531,6 +531,54 @@ class DynamoDbApprovalRepositoryTest {
     assertEquals(revision.identifier(), latestRevision(approval.identifier()));
   }
 
+  @Deprecated
+  @Test
+  void shouldCreateFirstRevisionOfApprovalStoredWithoutRevision() {
+    var approval = saveApproval(randomApproval(randomHandle()));
+    removeRevisionFromApproval(approval);
+    var revision = randomRevision(approval, CREATE_APPROVAL);
+
+    approvalRepository.backfillRevision(revision);
+
+    assertEquals(
+        revision.approval(),
+        approvalRepository.findByApprovalIdentifier(approval.identifier()).orElseThrow());
+  }
+
+  @Deprecated
+  @Test
+  void shouldKeepIdentifiersOfApprovalStoredWithoutRevisionWhenBackfillingIt() {
+    var approval = saveApproval(randomApproval(randomIdentifiers(2), randomUUID()));
+    removeRevisionFromApproval(approval);
+
+    approvalRepository.backfillRevision(randomRevision(approval, CREATE_APPROVAL));
+
+    assertEquals(
+        approval.identifier(),
+        approvalRepository
+            .findIdentifiers(approval.namedIdentifiers())
+            .getFirst()
+            .approvalIdentifier());
+  }
+
+  @Deprecated
+  @Test
+  void shouldThrowExceptionWhenBackfillingApprovalThatAlreadyHasRevision() {
+    var approval = saveApproval(randomApproval(randomHandle()));
+    var revision = randomRevision(approval, CREATE_APPROVAL);
+
+    assertThrows(
+        ApprovalModifiedException.class, () -> approvalRepository.backfillRevision(revision));
+  }
+
+  @Deprecated
+  @Test
+  void shouldThrowExceptionWhenBackfillingNonExistentApproval() {
+    var revision = randomRevision(randomApproval(randomHandle()), CREATE_APPROVAL);
+
+    assertThrows(IllegalStateException.class, () -> approvalRepository.backfillRevision(revision));
+  }
+
   @Test
   void shouldPersistAndFindIdentifierPolicy() {
     var customerIdentifier = randomUUID();
@@ -1076,6 +1124,23 @@ class DynamoDbApprovalRepositoryTest {
   private void deleteIdentifierItem(NamedIdentifier namedIdentifier) {
     var databaseIdentifier = IdentifierDao.toDatabaseIdentifier(namedIdentifier);
     deleteItem(databaseIdentifier, databaseIdentifier);
+  }
+
+  private void removeRevisionFromApproval(Approval approval) {
+    deleteRevisionItem(approval);
+    var databaseIdentifier = ApprovalDao.toDatabaseIdentifier(approval.identifier());
+    var key =
+        Map.of(
+            PK0, AttributeValue.builder().s(databaseIdentifier).build(),
+            SK0, AttributeValue.builder().s(databaseIdentifier).build());
+    dynamoDbLocal
+        .client()
+        .updateItem(
+            UpdateItemRequest.builder()
+                .tableName(TABLE)
+                .key(key)
+                .updateExpression("REMOVE %s".formatted(ApprovalDao.LATEST_REVISION))
+                .build());
   }
 
   private void deleteRevisionItem(Approval approval) {
