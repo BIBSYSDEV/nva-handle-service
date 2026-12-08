@@ -101,7 +101,7 @@ class FetchApprovalSourceHandlerTest {
   void shouldReturnUnknownMediaTypeWhenLatestSnapshotHasNoMediaType() throws IOException {
     var snapshot =
         randomSourceSnapshotWithContent(new FetchedContent(null, randomString(), randomString()));
-    approvalRepository.save(snapshot);
+    dynamoDbLocal.saveSnapshot(TABLE, snapshot);
 
     var response = send(request(snapshot.approvalIdentifier(), Map.of()));
 
@@ -207,7 +207,7 @@ class FetchApprovalSourceHandlerTest {
   @Test
   void shouldReturnNotFoundWhenLatestSnapshotRecordsSourceIsNotFound() throws IOException {
     var snapshot = randomSourceSnapshotWithContent(new NotFoundContent());
-    approvalRepository.save(snapshot);
+    dynamoDbLocal.saveSnapshot(TABLE, snapshot);
 
     var response = sendForProblem(request(snapshot.approvalIdentifier(), Map.of()));
 
@@ -228,7 +228,7 @@ class FetchApprovalSourceHandlerTest {
   private SourceSnapshot saveSnapshot() {
     var snapshot =
         randomSourceSnapshotWithContent(FetchedContent.create(SOURCE_MEDIA_TYPE, randomString()));
-    approvalRepository.save(snapshot);
+    dynamoDbLocal.saveSnapshot(TABLE, snapshot);
     return snapshot;
   }
 
