@@ -9,7 +9,6 @@ import static no.sikt.nva.approvals.utils.UriConstants.version;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -132,7 +131,7 @@ class ApprovalRevisionBackfillServiceTest {
 
   private ApprovalRevision capturedRevision() {
     var captor = ArgumentCaptor.forClass(ApprovalRevision.class);
-    verify(approvalRepository).updateApproval(captor.capture(), isNull());
+    verify(approvalRepository).backfillRevision(captor.capture());
     return captor.getValue();
   }
 }
