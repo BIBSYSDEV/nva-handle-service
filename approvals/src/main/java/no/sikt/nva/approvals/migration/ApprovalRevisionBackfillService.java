@@ -62,7 +62,7 @@ public class ApprovalRevisionBackfillService {
   private Optional<ApprovalRevision> createMissingRevision(UUID approvalIdentifier) {
     return Optional.of(approvalIdentifier)
         .filter(identifier -> changeRepository.findLatestRevision(identifier).isEmpty())
-        .flatMap(approvalRepository::findByApprovalIdentifier)
+        .flatMap(approvalRepository::findApproval)
         .map(this::createRevision);
   }
 

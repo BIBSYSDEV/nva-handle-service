@@ -736,10 +736,7 @@ paths:
         - $ref: "#/components/parameters/IfNoneMatch"
       security:
         - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/third-party/approval-upsert",
-              "https://api.nva.unit.no/scopes/backend"
-            ]
+            ["https://api.nva.unit.no/scopes/third-party/approval-upsert", "https://api.nva.unit.no/scopes/backend"]
       x-amazon-apigateway-integration:
         uri:
           Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchApprovalSourceFunction.Arn}/invocations
@@ -817,10 +814,7 @@ paths:
         - $ref: "#/components/parameters/IfNoneMatch"
       security:
         - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/third-party/approval-upsert",
-              "https://api.nva.unit.no/scopes/backend"
-            ]
+            ["https://api.nva.unit.no/scopes/third-party/approval-upsert", "https://api.nva.unit.no/scopes/backend"]
       x-amazon-apigateway-integration:
         uri:
           Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchApprovalSourceFunction.Arn}/invocations
