@@ -9,10 +9,7 @@ import static no.sikt.nva.approvals.persistence.DynamoDbConstants.STRING;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.TABLE;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.defaultDynamoClient;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.documentTableSchema;
-import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.APPROVAL_ITEM_INDEX;
-import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.CONDITIONAL_CHECK_FAILED;
 import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.expectedRevisionCondition;
-import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.hasCancellationReasonAt;
 import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.toModifiedExceptionIfConditionFailed;
 
 import java.util.Map;
@@ -38,8 +35,6 @@ public class DynamoDbSnapshotRepository implements SnapshotRepository {
 
   private static final String SNAPSHOT_VERSION = "snapshotVersion";
   private static final long FIRST_SNAPSHOT_VERSION = 1L;
-  private static final int SNAPSHOT_ITEM_INDEX = 1;
-  private static final String NO_FAILURE = "None";
   private static final String AND = " AND ";
   private static final String SNAPSHOT_VERSION_ATTRIBUTE = "#snapshotVersion";
   private static final String EXPECTED_SNAPSHOT_VERSION_VALUE = ":expectedSnapshotVersion";
@@ -86,9 +81,7 @@ public class DynamoDbSnapshotRepository implements SnapshotRepository {
     try {
       client.transactWriteItems(request);
     } catch (TransactionCanceledException exception) {
-      if (!isExistingSnapshot(exception)) {
-        throw toModifiedExceptionIfConditionFailed(exception, snapshot.approvalIdentifier());
-      }
+      throw toModifiedExceptionIfConditionFailed(exception, snapshot.approvalIdentifier());
     }
   }
 
@@ -152,10 +145,5 @@ public class DynamoDbSnapshotRepository implements SnapshotRepository {
             Map.of(
                 EXPECTED_SNAPSHOT_VERSION_VALUE, AttributeValue.fromN(snapshotVersion.toString())))
         .build();
-  }
-
-  private static boolean isExistingSnapshot(TransactionCanceledException exception) {
-    return hasCancellationReasonAt(exception, APPROVAL_ITEM_INDEX, NO_FAILURE)
-        && hasCancellationReasonAt(exception, SNAPSHOT_ITEM_INDEX, CONDITIONAL_CHECK_FAILED);
   }
 }
