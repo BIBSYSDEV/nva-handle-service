@@ -29,6 +29,13 @@ public final class UriConstants {
 
   private UriConstants() {}
 
+  public static URI landingPage(String frontendDomain, UUID approvalId) {
+    return UriWrapper.fromHost(frontendDomain)
+        .addChild(APPROVAL_PATH)
+        .addChild(approvalId.toString())
+        .getUri();
+  }
+
   public static URI context(String apiHost) {
     return UriWrapper.fromHost(apiHost)
         .addChild(APPROVAL_PATH)
