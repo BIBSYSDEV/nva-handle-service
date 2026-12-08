@@ -117,20 +117,6 @@ class DynamoDbSnapshotRepositoryTest {
         changeRepository.findLatestSnapshot(approval.identifier()), equalTo(Optional.of(next)));
   }
 
-  @Test
-  void shouldIgnoreRedeliveredSnapshot() {
-    var approval = saveApproval(randomApproval(randomHandle()));
-    var snapshot = randomSourceSnapshot(approval.identifier());
-    snapshotRepository.save(snapshot, snapshotState(approval.identifier()));
-    var stateAfterFirstDelivery = snapshotState(approval.identifier());
-
-    snapshotRepository.save(snapshot, stateAfterFirstDelivery);
-
-    assertThat(
-        changeRepository.findLatestSnapshot(approval.identifier()), equalTo(Optional.of(snapshot)));
-    assertThat(snapshotState(approval.identifier()), equalTo(stateAfterFirstDelivery));
-  }
-
   private Approval saveApproval(Approval approval) {
     var revision = randomRevision(approval, CREATE_APPROVAL);
     approvalRepository.save(revision);

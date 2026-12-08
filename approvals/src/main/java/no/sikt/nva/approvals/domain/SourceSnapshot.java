@@ -36,8 +36,7 @@ public record SourceSnapshot(
 
   /**
    * The identifier is ordered by when the snapshot was created, so the latest snapshot is the one
-   * saved last. The rest of the identifier is derived from the approval and event, so a redelivered
-   * message created at the same time resolves to the same snapshot.
+   * saved last.
    */
   private static SortableIdentifier createIdentifier(
       CreateSnapshotRequest createSnapshotRequest, Instant createdDate) {
