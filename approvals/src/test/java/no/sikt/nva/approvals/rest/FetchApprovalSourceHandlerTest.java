@@ -206,7 +206,7 @@ class FetchApprovalSourceHandlerTest {
   private SourceSnapshot saveSnapshot() {
     var snapshot =
         randomSourceSnapshotWithContent(Content.create(SOURCE_MEDIA_TYPE, randomString()));
-    approvalRepository.save(snapshot);
+    dynamoDbLocal.saveSnapshot(TABLE, snapshot);
     return snapshot;
   }
 
