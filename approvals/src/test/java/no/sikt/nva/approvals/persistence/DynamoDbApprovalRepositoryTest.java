@@ -146,6 +146,15 @@ class DynamoDbApprovalRepositoryTest {
     assertEquals(approval, persistedApproval.orElseThrow());
   }
 
+  @Deprecated
+  @Test
+  void shouldFindApprovalByDeprecatedMethod() {
+    var approval = saveApproval(randomApproval(randomHandle()));
+    var persistedApproval = approvalRepository.findApproval(approval.identifier());
+
+    assertEquals(approval, persistedApproval.orElseThrow());
+  }
+
   @Test
   void shouldPersistAndFindIdentifierOfMaximumSizeWithMultibyteValue() {
     var identifier = largestMultibyteIdentifier();
