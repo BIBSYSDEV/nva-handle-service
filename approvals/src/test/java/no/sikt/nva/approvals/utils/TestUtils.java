@@ -2,7 +2,6 @@ package no.sikt.nva.approvals.utils;
 
 import static java.time.temporal.ChronoUnit.MILLIS;
 import static java.util.UUID.randomUUID;
-import static no.sikt.nva.approvals.domain.ApprovalActivity.CREATE_APPROVAL;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 
@@ -147,11 +146,6 @@ public class TestUtils {
         randomUri(),
         new SourceChangedEventTrigger(
             SortableIdentifier.create(timestamp, randomUUID()), cloudEventIdentifier));
-  }
-
-  public static CreateSnapshotRequest randomRevisionChange(
-      UUID approvalIdentifier, Instant timestamp) {
-    return randomRevisionChange(approvalIdentifier, timestamp, CREATE_APPROVAL);
   }
 
   public static CreateSnapshotRequest randomRevisionChange(
