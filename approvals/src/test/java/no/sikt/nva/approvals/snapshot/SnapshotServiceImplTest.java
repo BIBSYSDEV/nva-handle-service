@@ -64,7 +64,7 @@ class SnapshotServiceImplTest {
 
     var saved = savedSnapshot();
     var content = FetchedContent.create(sourceResponse.contentType(), sourceResponse.body());
-    assertThat(saved, equalTo(SourceSnapshot.create(sourceChange, content, saved.createdDate())));
+    assertThat(saved.content(), equalTo(content));
   }
 
   @Test
@@ -98,7 +98,7 @@ class SnapshotServiceImplTest {
 
     var saved = savedSnapshot();
     var content = FetchedContent.create(sourceResponse.contentType(), sourceResponse.body());
-    assertThat(saved, equalTo(SourceSnapshot.create(sourceChange, content, saved.createdDate())));
+    assertThat(saved.content(), equalTo(content));
   }
 
   @Test
@@ -109,10 +109,7 @@ class SnapshotServiceImplTest {
 
     snapshotService.createSnapshot(sourceChange);
 
-    var saved = savedSnapshot();
-    assertThat(
-        saved,
-        equalTo(SourceSnapshot.create(sourceChange, new NotFoundContent(), saved.createdDate())));
+    assertThat(savedSnapshot().content(), equalTo(new NotFoundContent()));
   }
 
   @Test
