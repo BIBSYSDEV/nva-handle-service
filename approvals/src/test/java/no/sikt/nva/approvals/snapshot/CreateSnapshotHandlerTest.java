@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verify;
 
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent.SQSMessage;
-import java.time.Instant;
 import java.util.List;
 import no.sikt.nva.approvals.source.SourceClientException;
 import no.unit.nva.identifiers.SortableIdentifier;
@@ -66,8 +65,7 @@ class CreateSnapshotHandlerTest {
         randomUUID(),
         randomString(),
         randomHandle().value(),
-        randomUri(),
-        Instant.now());
+        randomUri());
   }
 
   private static SQSEvent sqsEvent(String body) {

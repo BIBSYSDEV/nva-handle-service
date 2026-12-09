@@ -12,7 +12,6 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.time.Instant;
 import no.sikt.nva.approvals.domain.ApprovalRevision;
 import no.sikt.nva.approvals.domain.ApprovalRevisionTrigger;
 import no.sikt.nva.approvals.persistence.ApprovalImage;
@@ -86,8 +85,7 @@ class CreateSnapshotMessageTest {
         randomUUID(),
         randomString(),
         randomHandle().value(),
-        randomUri(),
-        Instant.now());
+        randomUri());
   }
 
   private static ApprovalRevisionMessage approvalRevisionMessage() {
@@ -102,7 +100,6 @@ class CreateSnapshotMessageTest {
         agent.customerIdentifier(),
         agent.clientIdentifier(),
         revision.activity(),
-        ApprovalImage.fromApprovalRevision(revision).toJsonString(),
-        revision.createdDate());
+        ApprovalImage.fromApprovalRevision(revision).toJsonString());
   }
 }
