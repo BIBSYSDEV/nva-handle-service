@@ -426,8 +426,7 @@ Resources:
               clientIdentifier: $.detail.dynamodb.NewImage.clientIdentifier.S
               handle: $.detail.dynamodb.NewImage.handle.S
               source: $.detail.dynamodb.NewImage.source.S
-              timestamp: $.detail.dynamodb.NewImage.timestamp.S
-            InputTemplate: '{"type": "SourceChangedEvent", "eventIdentifier": "<eventIdentifier>", "cloudEventIdentifier": "<cloudEventIdentifier>", "approvalIdentifier": "<approvalIdentifier>", "customerIdentifier": "<customerIdentifier>", "clientIdentifier": "<clientIdentifier>", "handle": "<handle>", "source": "<source>", "timestamp": "<timestamp>"}'
+            InputTemplate: '{"type": "SourceChangedEvent", "eventIdentifier": "<eventIdentifier>", "cloudEventIdentifier": "<cloudEventIdentifier>", "approvalIdentifier": "<approvalIdentifier>", "customerIdentifier": "<customerIdentifier>", "clientIdentifier": "<clientIdentifier>", "handle": "<handle>", "source": "<source>"}'
 
   CreateSnapshotFromApprovalRevisionRule:
     Type: AWS::Events::Rule
@@ -454,8 +453,7 @@ Resources:
               clientIdentifier: $.detail.dynamodb.NewImage.clientIdentifier.S
               activity: $.detail.dynamodb.NewImage.activity.S
               approval: $.detail.dynamodb.NewImage.body.S
-              timestamp: $.detail.dynamodb.NewImage.createdDate.S
-            InputTemplate: '{"type": "ApprovalRevision", "revisionIdentifier": "<revisionIdentifier>", "approvalIdentifier": "<approvalIdentifier>", "customerIdentifier": "<customerIdentifier>", "clientIdentifier": "<clientIdentifier>", "activity": "<activity>", "approval": <approval>, "timestamp": "<timestamp>"}'
+            InputTemplate: '{"type": "ApprovalRevision", "revisionIdentifier": "<revisionIdentifier>", "approvalIdentifier": "<approvalIdentifier>", "customerIdentifier": "<customerIdentifier>", "clientIdentifier": "<clientIdentifier>", "activity": "<activity>", "approval": <approval>}'
 
   IndexApprovalRule:
     Type: AWS::Events::Rule

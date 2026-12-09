@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 import no.sikt.nva.approvals.domain.ApprovalModifiedException;
+import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
@@ -64,7 +65,7 @@ class SnapshotServiceImplTest {
 
     var saved = savedSnapshot();
     var content = FetchedContent.create(sourceResponse.contentType(), sourceResponse.body());
-    assertThat(saved.content(), equalTo(content));
+    assertThat(saved, equalTo(expectedSnapshot(sourceChange, content, saved)));
   }
 
   @Test
@@ -98,7 +99,7 @@ class SnapshotServiceImplTest {
 
     var saved = savedSnapshot();
     var content = FetchedContent.create(sourceResponse.contentType(), sourceResponse.body());
-    assertThat(saved.content(), equalTo(content));
+    assertThat(saved, equalTo(expectedSnapshot(sourceChange, content, saved)));
   }
 
   @Test
@@ -109,7 +110,8 @@ class SnapshotServiceImplTest {
 
     snapshotService.createSnapshot(sourceChange);
 
-    assertThat(savedSnapshot().content(), equalTo(new NotFoundContent()));
+    var saved = savedSnapshot();
+    assertThat(saved, equalTo(expectedSnapshot(sourceChange, new NotFoundContent(), saved)));
   }
 
   @Test
@@ -308,5 +310,17 @@ class SnapshotServiceImplTest {
     var captor = ArgumentCaptor.forClass(SourceSnapshot.class);
     verify(snapshotRepository).save(captor.capture(), any());
     return captor.getValue();
+  }
+
+  private static SourceSnapshot expectedSnapshot(
+      CreateSnapshotRequest sourceChange, Content content, SourceSnapshot saved) {
+    return new SourceSnapshot(
+        saved.identifier(),
+        sourceChange.approvalIdentifier(),
+        sourceChange.agent(),
+        sourceChange.trigger(),
+        sourceChange.source(),
+        content,
+        saved.createdDate());
   }
 }
