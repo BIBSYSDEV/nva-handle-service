@@ -2,7 +2,6 @@ package no.sikt.nva.approvals.snapshot;
 
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.net.URI;
-import java.time.Instant;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
@@ -16,8 +15,7 @@ public record SourceChangedMessage(
     UUID customerIdentifier,
     String clientIdentifier,
     URI handle,
-    URI source,
-    Instant timestamp)
+    URI source)
     implements CreateSnapshotMessage {
 
   @Override
