@@ -1,6 +1,5 @@
 package no.sikt.nva.approvals.domain;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.time.temporal.ChronoUnit.MICROS;
 
 import java.net.URI;
@@ -19,30 +18,24 @@ public record SourceSnapshot(
     Instant createdDate)
     implements Change {
 
-  private static final String IDENTIFIER_SEED = "%s:%s";
-
   public static SourceSnapshot create(
       CreateSnapshotRequest createSnapshotRequest, Content content, Instant createdDate) {
+    var truncatedCreatedDate = createdDate.truncatedTo(MICROS);
     return new SourceSnapshot(
-        createIdentifier(createSnapshotRequest),
+        createIdentifier(truncatedCreatedDate),
         createSnapshotRequest.approvalIdentifier(),
         createSnapshotRequest.agent(),
         createSnapshotRequest.trigger(),
         createSnapshotRequest.source(),
         content,
-        createdDate.truncatedTo(MICROS));
+        truncatedCreatedDate);
   }
 
   /**
-   * The identifier is derived from the approval and event, so a redelivered message resolves to the
-   * same snapshot and the conditional write stores it only once.
+   * The identifier is ordered by when the snapshot was created, so the latest snapshot is the one
+   * saved last.
    */
-  private static SortableIdentifier createIdentifier(CreateSnapshotRequest createSnapshotRequest) {
-    var seed =
-        IDENTIFIER_SEED.formatted(
-            createSnapshotRequest.approvalIdentifier(),
-            createSnapshotRequest.trigger().identifier());
-    var uuid = UUID.nameUUIDFromBytes(seed.getBytes(UTF_8));
-    return SortableIdentifier.create(createSnapshotRequest.timestamp(), uuid);
+  private static SortableIdentifier createIdentifier(Instant createdDate) {
+    return SortableIdentifier.create(createdDate, UUID.randomUUID());
   }
 }

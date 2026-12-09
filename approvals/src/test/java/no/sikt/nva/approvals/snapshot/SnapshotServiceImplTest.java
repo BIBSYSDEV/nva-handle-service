@@ -63,7 +63,7 @@ class SnapshotServiceImplTest {
 
     var saved = savedSnapshot();
     var content = Content.create(sourceResponse.contentType(), sourceResponse.body());
-    assertThat(saved, equalTo(SourceSnapshot.create(sourceChange, content, saved.createdDate())));
+    assertThat(saved, equalTo(expectedSnapshot(sourceChange, content, saved)));
   }
 
   @Test
@@ -96,7 +96,7 @@ class SnapshotServiceImplTest {
 
     var saved = savedSnapshot();
     var content = Content.create(sourceResponse.contentType(), sourceResponse.body());
-    assertThat(saved, equalTo(SourceSnapshot.create(sourceChange, content, saved.createdDate())));
+    assertThat(saved, equalTo(expectedSnapshot(sourceChange, content, saved)));
   }
 
   @Test
@@ -241,5 +241,17 @@ class SnapshotServiceImplTest {
     var captor = ArgumentCaptor.forClass(SourceSnapshot.class);
     verify(snapshotRepository).save(captor.capture(), any());
     return captor.getValue();
+  }
+
+  private static SourceSnapshot expectedSnapshot(
+      CreateSnapshotRequest sourceChange, Content content, SourceSnapshot saved) {
+    return new SourceSnapshot(
+        saved.identifier(),
+        sourceChange.approvalIdentifier(),
+        sourceChange.agent(),
+        sourceChange.trigger(),
+        sourceChange.source(),
+        content,
+        saved.createdDate());
   }
 }

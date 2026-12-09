@@ -1,7 +1,6 @@
 package no.sikt.nva.approvals.snapshot;
 
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import java.time.Instant;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.Approval;
@@ -17,8 +16,7 @@ public record ApprovalRevisionMessage(
     UUID customerIdentifier,
     String clientIdentifier,
     ApprovalActivity activity,
-    String approval,
-    Instant timestamp)
+    String approval)
     implements CreateSnapshotMessage {
 
   public Approval toApproval() {
@@ -32,7 +30,6 @@ public record ApprovalRevisionMessage(
         approvalIdentifier,
         new Agent(customerIdentifier, clientIdentifier),
         toApproval().source(),
-        new ApprovalRevisionTrigger(revisionIdentifier, activity),
-        timestamp);
+        new ApprovalRevisionTrigger(revisionIdentifier, activity));
   }
 }
