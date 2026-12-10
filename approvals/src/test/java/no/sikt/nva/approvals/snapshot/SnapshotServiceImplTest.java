@@ -15,7 +15,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
-import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.persistence.ApprovalRepository;
 import no.sikt.nva.approvals.persistence.ChangeRepository;
@@ -51,16 +51,17 @@ class SnapshotServiceImplTest {
     snapshotService.createSnapshot(sourceChange);
 
     var saved = savedSnapshot();
-    var content = Content.create(sourceResponse.contentType(), sourceResponse.body());
+    var content = FetchedContent.create(sourceResponse.contentType(), sourceResponse.body());
     assertThat(saved, equalTo(SourceSnapshot.create(sourceChange, content, saved.createdDate())));
   }
 
   @Test
-  void shouldNotSaveSnapshotWhenContentHashIsUnchangedSinceLatestSnapshot()
+  void shouldNotSaveSnapshotWhenContentIsUnchangedSinceLatestSnapshot()
       throws SourceClientException {
     var sourceChange = randomSourceChange();
     var latestSnapshot = randomSourceSnapshot(sourceChange.approvalIdentifier());
-    var sourceResponse = new SourceResponse(randomString(), latestSnapshot.content().body());
+    var latestContent = latestSnapshot.fetchedContent().orElseThrow();
+    var sourceResponse = new SourceResponse(latestContent.type(), latestContent.body());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.of(sourceResponse));
     when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
@@ -72,8 +73,7 @@ class SnapshotServiceImplTest {
   }
 
   @Test
-  void shouldSaveSnapshotWhenContentHashHasChangedSinceLatestSnapshot()
-      throws SourceClientException {
+  void shouldSaveSnapshotWhenContentHasChangedSinceLatestSnapshot() throws SourceClientException {
     var sourceChange = randomSourceChange();
     var sourceResponse = new SourceResponse(randomString(), randomString());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
@@ -84,7 +84,7 @@ class SnapshotServiceImplTest {
     snapshotService.createSnapshot(sourceChange);
 
     var saved = savedSnapshot();
-    var content = Content.create(sourceResponse.contentType(), sourceResponse.body());
+    var content = FetchedContent.create(sourceResponse.contentType(), sourceResponse.body());
     assertThat(saved, equalTo(SourceSnapshot.create(sourceChange, content, saved.createdDate())));
   }
 
