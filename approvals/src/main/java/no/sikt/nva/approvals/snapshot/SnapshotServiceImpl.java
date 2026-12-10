@@ -1,7 +1,9 @@
 package no.sikt.nva.approvals.snapshot;
 
 import java.time.Instant;
+import java.util.Optional;
 import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.persistence.ApprovalRepository;
 import no.sikt.nva.approvals.persistence.ChangeRepository;
@@ -49,8 +51,14 @@ public class SnapshotServiceImpl implements SnapshotService {
       CreateSnapshotRequest createSnapshotRequest, Content content) {
     return changeRepository
         .findLatestSnapshot(createSnapshotRequest.approvalIdentifier())
-        .map(latestSnapshot -> !latestSnapshot.content().hash().equals(content.hash()))
+        .map(latestSnapshot -> !contentHash(latestSnapshot.content()).equals(contentHash(content)))
         .orElse(true);
+  }
+
+  private static Optional<String> contentHash(Content content) {
+    return content instanceof FetchedContent fetchedContent
+        ? Optional.ofNullable(fetchedContent.hash())
+        : Optional.empty();
   }
 
   private Content fetchContent(CreateSnapshotRequest createSnapshotRequest)
@@ -69,6 +77,6 @@ public class SnapshotServiceImpl implements SnapshotService {
   }
 
   private static Content toContent(SourceResponse sourceResponse) {
-    return Content.create(sourceResponse.contentType(), sourceResponse.body());
+    return FetchedContent.create(sourceResponse.contentType(), sourceResponse.body());
   }
 }

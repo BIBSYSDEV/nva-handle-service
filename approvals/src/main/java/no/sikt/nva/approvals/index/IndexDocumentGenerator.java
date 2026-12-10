@@ -2,6 +2,7 @@ package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.IndexFraming.fromJson;
 import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
+import static no.sikt.nva.approvals.index.SourceFramer.contentBody;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isEmpty;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
@@ -37,7 +38,8 @@ public class IndexDocumentGenerator {
       throw new IndexDocumentGeneratorException(EMPTY_SNAPSHOT_MESSAGE);
     }
     var document =
-        SourceDocument.parse(snapshot.content().body())
+        contentBody(snapshot)
+            .flatMap(SourceDocument::parse)
             .orElseThrow(
                 () ->
                     new IndexDocumentGeneratorException(

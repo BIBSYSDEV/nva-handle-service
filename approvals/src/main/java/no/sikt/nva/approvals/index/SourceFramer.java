@@ -8,7 +8,7 @@ import jakarta.json.JsonObject;
 import jakarta.json.JsonValue;
 import java.util.Map.Entry;
 import java.util.Optional;
-import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import nva.commons.core.ioutils.IoUtils;
 
@@ -19,8 +19,12 @@ final class SourceFramer {
 
   private SourceFramer() {}
 
+  static Optional<String> contentBody(SourceSnapshot snapshot) {
+    return snapshot.fetchedContent().map(FetchedContent::body);
+  }
+
   static boolean isMissingContent(SourceSnapshot snapshot) {
-    return Optional.ofNullable(snapshot.content()).map(Content::body).isEmpty();
+    return contentBody(snapshot).isEmpty();
   }
 
   static JsonObject frame(SourceDocument document, SourceMapping mapping, Document frame)

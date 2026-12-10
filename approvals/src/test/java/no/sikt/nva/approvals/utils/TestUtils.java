@@ -20,6 +20,7 @@ import no.sikt.nva.approvals.domain.ApprovalActivity;
 import no.sikt.nva.approvals.domain.ApprovalRevision;
 import no.sikt.nva.approvals.domain.ApprovalRevisionTrigger;
 import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.Handle;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
@@ -187,7 +188,7 @@ public class TestUtils {
   }
 
   public static Content randomContent() {
-    return Content.create(randomString(), randomString());
+    return FetchedContent.create(randomString(), randomString());
   }
 
   public static Handle randomHandle() {

@@ -68,7 +68,7 @@ class SourceSnapshotResponseTest {
 
     var response = SourceSnapshotResponse.create(snapshot, API_HOST);
 
-    assertThat(response.mediaType(), equalTo(snapshot.content().type()));
+    assertThat(response.mediaType(), equalTo(snapshot.fetchedContent().orElseThrow().type()));
   }
 
   @Test
@@ -78,7 +78,9 @@ class SourceSnapshotResponseTest {
     var response = SourceSnapshotResponse.create(snapshot, API_HOST);
 
     assertThat(response.checksum().algorithm(), equalTo(SHA256));
-    assertThat(response.checksum().checksumValue(), equalTo(snapshot.content().hash()));
+    assertThat(
+        response.checksum().checksumValue(),
+        equalTo(snapshot.fetchedContent().orElseThrow().hash()));
   }
 
   @Test

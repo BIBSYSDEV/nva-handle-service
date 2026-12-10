@@ -5,6 +5,7 @@ import static java.time.temporal.ChronoUnit.MICROS;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import no.sikt.nva.approvals.snapshot.CreateSnapshotRequest;
 import no.unit.nva.identifiers.SortableIdentifier;
@@ -31,6 +32,12 @@ public record SourceSnapshot(
         createSnapshotRequest.source(),
         content,
         createdDate.truncatedTo(MICROS));
+  }
+
+  public Optional<FetchedContent> fetchedContent() {
+    return content instanceof FetchedContent fetchedContent
+        ? Optional.of(fetchedContent)
+        : Optional.empty();
   }
 
   /**

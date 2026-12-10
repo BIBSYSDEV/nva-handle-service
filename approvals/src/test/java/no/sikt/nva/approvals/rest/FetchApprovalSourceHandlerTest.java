@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.ChangeService;
 import no.sikt.nva.approvals.domain.ChangeServiceImpl;
-import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.persistence.DynamoDbApprovalRepository;
 import no.sikt.nva.approvals.persistence.DynamoDbChangeRepository;
@@ -84,7 +84,7 @@ class FetchApprovalSourceHandlerTest {
     var response = send(request(snapshot.approvalIdentifier(), Map.of()));
 
     assertThat(response.getStatusCode(), equalTo(HTTP_OK));
-    assertThat(response.getBody(), equalTo(snapshot.content().body()));
+    assertThat(response.getBody(), equalTo(snapshot.fetchedContent().orElseThrow().body()));
   }
 
   @Test
@@ -134,7 +134,7 @@ class FetchApprovalSourceHandlerTest {
         send(request(snapshot.approvalIdentifier(), snapshot.identifier().toString(), Map.of()));
 
     assertThat(response.getStatusCode(), equalTo(HTTP_OK));
-    assertThat(response.getBody(), equalTo(snapshot.content().body()));
+    assertThat(response.getBody(), equalTo(snapshot.fetchedContent().orElseThrow().body()));
   }
 
   @Test
@@ -205,7 +205,7 @@ class FetchApprovalSourceHandlerTest {
 
   private SourceSnapshot saveSnapshot() {
     var snapshot =
-        randomSourceSnapshotWithContent(Content.create(SOURCE_MEDIA_TYPE, randomString()));
+        randomSourceSnapshotWithContent(FetchedContent.create(SOURCE_MEDIA_TYPE, randomString()));
     approvalRepository.save(snapshot);
     return snapshot;
   }
