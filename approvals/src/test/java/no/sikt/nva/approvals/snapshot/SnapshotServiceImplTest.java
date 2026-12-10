@@ -56,12 +56,12 @@ class SnapshotServiceImplTest {
   }
 
   @Test
-  void shouldNotSaveSnapshotWhenContentIsUnchangedSinceLatestSnapshot()
+  void shouldNotSaveSnapshotWhenContentHashIsUnchangedSinceLatestSnapshot()
       throws SourceClientException {
     var sourceChange = randomSourceChange();
     var latestSnapshot = randomSourceSnapshot(sourceChange.approvalIdentifier());
     var latestContent = latestSnapshot.fetchedContent().orElseThrow();
-    var sourceResponse = new SourceResponse(latestContent.type(), latestContent.body());
+    var sourceResponse = new SourceResponse(randomString(), latestContent.body());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.of(sourceResponse));
     when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
@@ -73,7 +73,8 @@ class SnapshotServiceImplTest {
   }
 
   @Test
-  void shouldSaveSnapshotWhenContentHasChangedSinceLatestSnapshot() throws SourceClientException {
+  void shouldSaveSnapshotWhenContentHashHasChangedSinceLatestSnapshot()
+      throws SourceClientException {
     var sourceChange = randomSourceChange();
     var sourceResponse = new SourceResponse(randomString(), randomString());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
