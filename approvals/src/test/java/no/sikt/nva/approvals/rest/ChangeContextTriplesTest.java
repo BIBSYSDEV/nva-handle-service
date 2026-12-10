@@ -121,7 +121,7 @@ class ChangeContextTriplesTest {
             Triple.literal(
                 snapshotIri(snapshot),
                 termIri(SCHEMA, "encodingFormat"),
-                snapshot.content().type())));
+                snapshot.fetchedContent().orElseThrow().type())));
   }
 
   @Test
@@ -138,7 +138,7 @@ class ChangeContextTriplesTest {
             Triple.typed(
                 checksum,
                 termIri(SPDX, "checksumValue"),
-                snapshot.content().hash(),
+                snapshot.fetchedContent().orElseThrow().hash(),
                 XSD_HEX_BINARY)));
   }
 

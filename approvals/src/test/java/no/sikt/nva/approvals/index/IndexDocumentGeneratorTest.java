@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -88,7 +89,7 @@ class IndexDocumentGeneratorTest {
 
   @Test
   void shouldThrowIndexDocumentGeneratorExceptionWhenProvidedSnapshotIsNull() {
-    var emptyContent = new Content(null, null, null);
+    var emptyContent = new FetchedContent(null, null, null);
     var snapshot = randomSourceSnapshotWithContent(emptyContent);
 
     assertThrows(
@@ -98,7 +99,7 @@ class IndexDocumentGeneratorTest {
   @ParameterizedTest
   @ValueSource(strings = {"not json", "[]", "\"text\""})
   void shouldThrowIndexDocumentGeneratorExceptionWhenContentIsNotJsonObject(String body) {
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     assertThrows(
         IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
@@ -110,7 +111,7 @@ class IndexDocumentGeneratorTest {
         """
         {"@context": "https://example.org/context.json", "title": "Unmapped"}\
         """;
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = UNMAPPED_GENERATOR.generate(snapshot, approval);
 
@@ -124,7 +125,7 @@ class IndexDocumentGeneratorTest {
         """
         {"@context": "https://example.org/context.json", "publicTitle": "Unmapped title"}\
         """;
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = UNMAPPED_GENERATOR.generate(snapshot, approval);
 
@@ -138,7 +139,7 @@ class IndexDocumentGeneratorTest {
         {"@context": "https://api.legemiddelverket.no/ctis/context/clinical-trial.json",
          "type": "Biobank"}\
         """;
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var exception =
         assertThrows(
@@ -148,6 +149,7 @@ class IndexDocumentGeneratorTest {
   }
 
   private static Content clinicalTrialContent() {
-    return Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(CLINICAL_TRIAL_FILE)));
+    return FetchedContent.create(
+        JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(CLINICAL_TRIAL_FILE)));
   }
 }

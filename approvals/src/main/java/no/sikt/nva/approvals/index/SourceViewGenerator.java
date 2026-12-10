@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
+import static no.sikt.nva.approvals.index.SourceFramer.contentBody;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
@@ -56,7 +57,8 @@ public class SourceViewGenerator {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
     }
     var document =
-        SourceDocument.parse(snapshot.content().body())
+        contentBody(snapshot)
+            .flatMap(SourceDocument::parse)
             .orElseThrow(
                 () ->
                     new SourceViewGeneratorException(

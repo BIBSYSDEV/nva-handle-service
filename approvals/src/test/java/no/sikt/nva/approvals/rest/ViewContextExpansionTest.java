@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NoAuthentication;
 import no.sikt.nva.approvals.domain.SourceConfig;
@@ -211,7 +211,8 @@ class ViewContextExpansionTest {
   }
 
   private static String viewDocumentOf(String sourceBody, String mapping) throws Exception {
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, sourceBody));
+    var snapshot =
+        randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, sourceBody));
     var storedView =
         new StoredSourceView(
             snapshot.approvalIdentifier(),

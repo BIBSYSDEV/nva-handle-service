@@ -18,7 +18,7 @@ import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.ApprovalActivity;
 import no.sikt.nva.approvals.domain.ApprovalRevisionTrigger;
-import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.Trigger;
@@ -47,6 +47,7 @@ public record SourceSnapshotDao(
 
   public static SourceSnapshotDao fromSourceSnapshot(SourceSnapshot snapshot) {
     var agent = snapshot.agent();
+    var content = snapshot.fetchedContent();
     return new SourceSnapshotDao(
         snapshot.identifier(),
         snapshot.approvalIdentifier(),
@@ -56,9 +57,9 @@ public record SourceSnapshotDao(
         snapshot.activity().identifier(),
         cloudEventIdentifierOf(snapshot.activity()),
         snapshot.source(),
-        snapshot.content().type(),
-        snapshot.content().body(),
-        snapshot.content().hash(),
+        content.map(FetchedContent::type).orElse(null),
+        content.map(FetchedContent::body).orElse(null),
+        content.map(FetchedContent::hash).orElse(null),
         snapshot.createdDate());
   }
 
@@ -70,7 +71,7 @@ public record SourceSnapshotDao(
         new Agent(customerIdentifier, clientIdentifier),
         toTrigger(),
         source,
-        new Content(contentType, body, contentHash),
+        new FetchedContent(contentType, body, contentHash),
         createdDate);
   }
 

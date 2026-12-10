@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.net.URI;
 import java.time.Instant;
 import no.sikt.nva.approvals.domain.ApprovalRevisionTrigger;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 
@@ -30,13 +31,14 @@ public record SourceSnapshotResponse(
   private static final String CHECKSUM_ALGORITHM = "sha256";
 
   public static SourceSnapshotResponse create(SourceSnapshot snapshot, String apiHost) {
+    var content = snapshot.fetchedContent();
     return new SourceSnapshotResponse(
         null,
         changeId(apiHost, snapshot.approvalIdentifier(), snapshot.identifier()),
         snapshot.source(),
         snapshot.createdDate(),
-        snapshot.content().type(),
-        new Checksum(CHECKSUM_ALGORITHM, snapshot.content().hash()),
+        content.map(FetchedContent::type).orElse(null),
+        new Checksum(CHECKSUM_ALGORITHM, content.map(FetchedContent::hash).orElse(null)),
         activity(snapshot, apiHost));
   }
 

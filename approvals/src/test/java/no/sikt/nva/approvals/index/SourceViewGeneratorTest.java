@@ -30,7 +30,7 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Organization;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Status;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
-import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.unit.nva.commons.json.JsonUtils;
@@ -197,7 +197,7 @@ class SourceViewGeneratorTest {
   @ParameterizedTest
   @ValueSource(strings = {"[\"Ended\", \"Halted\"]", "{\"@id\": \"https://example.org/status\"}"})
   void shouldRejectStatusThatIsNotASingleValue(String status) {
-    var content = Content.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_STATUS.formatted(status));
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_STATUS.formatted(status));
     var snapshot = randomSourceSnapshotWithContent(content);
 
     var exception = assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
@@ -207,7 +207,7 @@ class SourceViewGeneratorTest {
 
   @Test
   void shouldRejectStatusesThatAreNotOneStatusPerRegion() {
-    var content = Content.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_SEVERAL_STATUS_NODES);
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_SEVERAL_STATUS_NODES);
     var snapshot = randomSourceSnapshotWithContent(content);
 
     var exception = assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
@@ -217,7 +217,7 @@ class SourceViewGeneratorTest {
 
   @Test
   void shouldCreateStatusAsPlainTextForTypedRegionUnknownToFrame() throws Exception {
-    var content = Content.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_TYPED_UNKNOWN_REGION);
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, TRIAL_WITH_TYPED_UNKNOWN_REGION);
     var view = (ClinicalTrialView) generate(randomSourceSnapshotWithContent(content));
 
     assertEquals(List.of(new Status(DENMARK_REGION_KEY, DENMARK_STATUS)), view.statuses());
@@ -238,7 +238,7 @@ class SourceViewGeneratorTest {
 
   @Test
   void shouldCreateEmptyCollectionsWhenSourceIsMinimal() throws Exception {
-    var content = Content.create(JSON_LD_MEDIA_TYPE, MINIMAL_CLINICAL_TRIAL);
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, MINIMAL_CLINICAL_TRIAL);
     var view = (ClinicalTrialView) generate(randomSourceSnapshotWithContent(content));
 
     assertEquals(CLINICAL_TRIAL_TITLE, view.title());
@@ -266,7 +266,7 @@ class SourceViewGeneratorTest {
         {"@context": "https://example.org/context.json", "identifier": "Unmapped identifier",
          "publicTitle": "Unmapped title"}\
         """;
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     assertEquals(
         new BasicSourceView("Unmapped identifier", "Unmapped title"),
@@ -275,14 +275,16 @@ class SourceViewGeneratorTest {
 
   @Test
   void shouldHaveMappingWhenResolverFindsMappingOfSource() {
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
+    var snapshot =
+        randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, BIOBANK));
 
     assertTrue(generator.hasMapping(snapshot, UUID.randomUUID()));
   }
 
   @Test
   void shouldNotHaveMappingWhenResolverFindsNoMappingOfSource() {
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
+    var snapshot =
+        randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, BIOBANK));
 
     assertFalse(UNMAPPED_GENERATOR.hasMapping(snapshot, UUID.randomUUID()));
   }
@@ -290,21 +292,22 @@ class SourceViewGeneratorTest {
   @Test
   void shouldThrowWhenSnapshotContentIsNotJson() {
     var snapshot =
-        randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, randomString()));
+        randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, randomString()));
 
     assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
   }
 
   @Test
   void shouldThrowWhenSnapshotIsNotAClinicalTrial() {
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
+    var snapshot =
+        randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, BIOBANK));
 
     assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
   }
 
   @Test
   void shouldThrowWhenSnapshotContentIsMissing() {
-    var snapshot = randomSourceSnapshotWithContent(new Content(null, null, null));
+    var snapshot = randomSourceSnapshotWithContent(new FetchedContent(null, null, null));
 
     var exception = assertThrows(SourceViewGeneratorException.class, () -> generate(snapshot));
 
@@ -397,7 +400,7 @@ class SourceViewGeneratorTest {
   }
 
   private ClinicalTrialView viewFrom(String json) throws SourceViewGeneratorException {
-    var content = Content.create(JSON_LD_MEDIA_TYPE, json);
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, json);
     return (ClinicalTrialView) generate(randomSourceSnapshotWithContent(content));
   }
 
