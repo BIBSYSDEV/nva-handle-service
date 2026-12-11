@@ -1176,8 +1176,6 @@ components:
         - id
         - specializationOf
         - generatedAtTime
-        - mediaType
-        - checksum
         - wasGeneratedBy
       properties:
         "@context":

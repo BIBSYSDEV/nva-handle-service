@@ -106,6 +106,7 @@ public class FetchApprovalSourceHandler extends ApiGatewayHandler<Void, String> 
       throws ApiGatewayException {
     return attempt(lookup::get)
         .orElseThrow(failure -> toApiGatewayException(failure.getException()))
+        .filter(snapshot -> snapshot.fetchedContent().map(FetchedContent::body).isPresent())
         .orElseThrow(() -> new NotFoundException(notFoundMessage));
   }
 
