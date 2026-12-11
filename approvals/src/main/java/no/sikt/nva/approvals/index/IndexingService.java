@@ -82,14 +82,6 @@ public class IndexingService {
   }
 
   public IndexingResult index(Collection<UUID> approvalIdentifiers) {
-    var withoutContent = withoutSourceContent(approvalIdentifiers);
-    var indexable = approvalIdentifiers.stream().filter(not(withoutContent::contains)).toList();
-    var indexed = indexDocuments(createIndexDocuments(indexable));
-    var handled = handled(approvalIdentifiers, indexed, withoutContent);
-    return new IndexingResult(handled, failed(approvalIdentifiers, handled));
-  }
-
-  private Set<UUID> withoutSourceContent(Collection<UUID> approvalIdentifiers) {
     var withoutContent =
         approvalIdentifiers.stream()
             .map(
@@ -99,12 +91,20 @@ public class IndexingService {
             .flatMap(Optional::stream)
             .filter(snapshot -> snapshot.fetchedContent().isEmpty())
             .toList();
-    withoutContent.forEach(this::markSourceViewRemoved);
-    return withoutContent.stream().map(SourceSnapshot::approvalIdentifier).collect(toSet());
+    var excluded = withoutContent.stream().map(SourceSnapshot::approvalIdentifier).collect(toSet());
+    var removed =
+        withoutContent.stream()
+            .filter(this::markSourceViewRemoved)
+            .map(SourceSnapshot::approvalIdentifier)
+            .collect(toSet());
+    var indexable = approvalIdentifiers.stream().filter(not(excluded::contains)).toList();
+    var indexed = indexDocuments(createIndexDocuments(indexable));
+    var handled = handled(approvalIdentifiers, indexed, removed);
+    return new IndexingResult(handled, failed(approvalIdentifiers, handled));
   }
 
-  private void markSourceViewRemoved(SourceSnapshot snapshot) {
-    attempt(() -> removeSourceView(snapshot)).orElse(failure -> skipFailedRemoval(snapshot));
+  private boolean markSourceViewRemoved(SourceSnapshot snapshot) {
+    return attempt(() -> removeSourceView(snapshot)).orElse(failure -> skipFailedRemoval(snapshot));
   }
 
   private boolean removeSourceView(SourceSnapshot snapshot) {

@@ -118,14 +118,14 @@ class IndexingServiceTest {
   }
 
   @Test
-  void shouldNotReportApprovalAsFailedWhenSourceViewCanNotBeMarkedRemoved() {
+  void shouldReportApprovalAsFailedWhenSourceViewCanNotBeMarkedRemoved() {
     var snapshot = givenSnapshotWithoutContent();
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
         .thenThrow(new IllegalStateException());
 
     var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
 
-    assertEquals(Set.of(), result.failed());
+    assertEquals(Set.of(snapshot.approvalIdentifier()), result.failed());
   }
 
   @Test
