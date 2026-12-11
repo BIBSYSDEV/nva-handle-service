@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toSet;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
@@ -81,22 +82,49 @@ public class IndexingService {
   }
 
   public IndexingResult index(Collection<UUID> approvalIdentifiers) {
-    var withoutContent =
-        approvalIdentifiers.stream().filter(this::hasNoSourceContent).collect(toSet());
+    var withoutContent = withoutSourceContent(approvalIdentifiers);
     var indexable = approvalIdentifiers.stream().filter(not(withoutContent::contains)).toList();
     var indexed = indexDocuments(createIndexDocuments(indexable));
     var handled = handled(approvalIdentifiers, indexed, withoutContent);
     return new IndexingResult(handled, failed(approvalIdentifiers, handled));
   }
 
-  private boolean hasNoSourceContent(UUID approvalIdentifier) {
-    return attempt(
-            () ->
-                changeRepository
-                    .findLatestSnapshot(approvalIdentifier)
-                    .filter(snapshot -> snapshot.fetchedContent().isEmpty())
-                    .isPresent())
-        .orElse(failure -> false);
+  private Set<UUID> withoutSourceContent(Collection<UUID> approvalIdentifiers) {
+    var withoutContent =
+        approvalIdentifiers.stream()
+            .map(
+                approvalIdentifier ->
+                    attempt(() -> changeRepository.findLatestSnapshot(approvalIdentifier))
+                        .orElse(failure -> Optional.<SourceSnapshot>empty()))
+            .flatMap(Optional::stream)
+            .filter(snapshot -> snapshot.fetchedContent().isEmpty())
+            .toList();
+    withoutContent.forEach(this::markSourceViewRemoved);
+    return withoutContent.stream().map(SourceSnapshot::approvalIdentifier).collect(toSet());
+  }
+
+  private void markSourceViewRemoved(SourceSnapshot snapshot) {
+    attempt(() -> removeSourceView(snapshot)).orElse(failure -> skipFailedRemoval(snapshot));
+  }
+
+  private boolean removeSourceView(SourceSnapshot snapshot) {
+    return sourceViewRepository
+        .find(snapshot.approvalIdentifier())
+        .filter(stored -> nonNull(stored.view()))
+        .map(
+            stored ->
+                new SourceViewUpdate(
+                    snapshot.approvalIdentifier(),
+                    snapshot.identifier(),
+                    stored.viewVersion(),
+                    stored.view()))
+        .map(sourceViewRepository::markRemoved)
+        .orElse(true);
+  }
+
+  private static boolean skipFailedRemoval(SourceSnapshot snapshot) {
+    LOGGER.warn(SOURCE_VIEW_FAILED_MESSAGE, snapshot.approvalIdentifier());
+    return false;
   }
 
   private static Set<UUID> handled(

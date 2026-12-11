@@ -9,5 +9,6 @@ public record StoredSourceView(
     SortableIdentifier snapshotIdentifier,
     int viewVersion,
     SourceView view,
+    ViewStatus status,
     Instant createdDate,
     Instant modifiedDate) {}
