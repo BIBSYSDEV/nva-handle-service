@@ -37,8 +37,6 @@ public class IndexingService {
       "Could not create an index document of approval {}";
   private static final String SOURCE_VIEW_FAILED_MESSAGE =
       "Could not update the source view of approval {}";
-  private static final String SOURCE_WITHOUT_CONTENT_MESSAGE =
-      "Approval {} has no source content and is not indexed";
   private static final String SOURCE_VIEW_REJECTED_MESSAGE =
       "Stored source view of approval {} was not replaced, a newer view is already stored";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
@@ -83,18 +81,12 @@ public class IndexingService {
   }
 
   public IndexingResult index(Collection<UUID> approvalIdentifiers) {
-    var withoutContent = withoutSourceContent(approvalIdentifiers);
+    var withoutContent =
+        approvalIdentifiers.stream().filter(this::hasNoSourceContent).collect(toSet());
     var indexable = approvalIdentifiers.stream().filter(not(withoutContent::contains)).toList();
     var indexed = indexDocuments(createIndexDocuments(indexable));
     var handled = handled(approvalIdentifiers, indexed, withoutContent);
     return new IndexingResult(handled, failed(approvalIdentifiers, handled));
-  }
-
-  private Set<UUID> withoutSourceContent(Collection<UUID> approvalIdentifiers) {
-    var withoutContent =
-        approvalIdentifiers.stream().filter(this::hasNoSourceContent).collect(toSet());
-    withoutContent.forEach(identifier -> LOGGER.info(SOURCE_WITHOUT_CONTENT_MESSAGE, identifier));
-    return withoutContent;
   }
 
   private boolean hasNoSourceContent(UUID approvalIdentifier) {
