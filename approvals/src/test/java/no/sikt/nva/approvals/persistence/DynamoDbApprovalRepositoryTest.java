@@ -24,6 +24,7 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomRevisionChange;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceChange;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceConfig;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
+import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static no.sikt.nva.approvals.utils.TestUtils.randomTimestamp;
 import static no.sikt.nva.approvals.validation.RequestConstraints.MAX_IDENTIFIER_NAME_LENGTH;
 import static no.sikt.nva.approvals.validation.RequestConstraints.MAX_IDENTIFIER_VALUE_BYTES;
@@ -60,6 +61,7 @@ import no.sikt.nva.approvals.domain.Handle;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.sikt.nva.approvals.domain.NoAuthentication;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceConfig;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.events.SourceChangedEvent;
@@ -1298,6 +1300,16 @@ class DynamoDbApprovalRepositoryTest {
     var approval = approvalRepository.findByApprovalIdentifier(snapshot.approvalIdentifier());
 
     assertThat(approval.isEmpty(), equalTo(true));
+  }
+
+  @Test
+  void shouldPersistSnapshotOfSourceThatIsNotFound() {
+    var snapshot = randomSourceSnapshotWithContent(new NotFoundContent());
+    approvalRepository.save(snapshot);
+
+    var persisted = storedSnapshot(snapshot);
+
+    assertThat(persisted.toChange().content(), equalTo(new NotFoundContent()));
   }
 
   @Test

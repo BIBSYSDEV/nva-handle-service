@@ -106,12 +106,18 @@ public class FetchApprovalSourceHandler extends ApiGatewayHandler<Void, String> 
       throws ApiGatewayException {
     return attempt(lookup::get)
         .orElseThrow(failure -> toApiGatewayException(failure.getException()))
+        .filter(snapshot -> snapshot.fetchedContent().map(FetchedContent::body).isPresent())
         .orElseThrow(() -> new NotFoundException(notFoundMessage));
   }
 
   private static Map<String, String> representationHeaders(
       SourceSnapshot snapshot, String entityTag) {
-    var contentType = snapshot.fetchedContent().map(FetchedContent::type).orElse(null);
-    return Map.of(HttpHeaders.CONTENT_TYPE, contentType, HttpHeaders.ETAG, entityTag);
+    return snapshot
+        .fetchedContent()
+        .map(FetchedContent::type)
+        .map(
+            contentType ->
+                Map.of(HttpHeaders.CONTENT_TYPE, contentType, HttpHeaders.ETAG, entityTag))
+        .orElseGet(() -> Map.of(HttpHeaders.ETAG, entityTag));
   }
 }

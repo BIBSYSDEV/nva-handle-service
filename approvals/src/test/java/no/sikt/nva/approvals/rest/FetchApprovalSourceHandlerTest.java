@@ -29,6 +29,7 @@ import java.util.UUID;
 import no.sikt.nva.approvals.domain.ChangeService;
 import no.sikt.nva.approvals.domain.ChangeServiceImpl;
 import no.sikt.nva.approvals.domain.FetchedContent;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.persistence.DynamoDbApprovalRepository;
 import no.sikt.nva.approvals.persistence.DynamoDbChangeRepository;
@@ -94,6 +95,17 @@ class FetchApprovalSourceHandlerTest {
     var response = send(request(snapshot.approvalIdentifier(), Map.of()));
 
     assertThat(response.getHeaders().get(CONTENT_TYPE_HEADER), equalTo(SOURCE_MEDIA_TYPE));
+  }
+
+  @Test
+  void shouldReturnStoredSourceWhenLatestSnapshotHasNoMediaType() throws IOException {
+    var snapshot =
+        randomSourceSnapshotWithContent(new FetchedContent(null, randomString(), randomString()));
+    approvalRepository.save(snapshot);
+
+    var response = send(request(snapshot.approvalIdentifier(), Map.of()));
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_OK));
   }
 
   @Test
@@ -190,6 +202,16 @@ class FetchApprovalSourceHandlerTest {
     var response = sendForProblem(request(approvalIdentifier, Map.of()));
 
     assertThat(response.getStatusCode(), equalTo(HTTP_BAD_GATEWAY));
+  }
+
+  @Test
+  void shouldReturnNotFoundWhenLatestSnapshotRecordsSourceIsNotFound() throws IOException {
+    var snapshot = randomSourceSnapshotWithContent(new NotFoundContent());
+    approvalRepository.save(snapshot);
+
+    var response = sendForProblem(request(snapshot.approvalIdentifier(), Map.of()));
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_NOT_FOUND));
   }
 
   @Test
