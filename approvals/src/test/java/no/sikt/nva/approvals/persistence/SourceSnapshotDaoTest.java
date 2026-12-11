@@ -3,11 +3,17 @@ package no.sikt.nva.approvals.persistence;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import no.sikt.nva.approvals.persistence.SourceSnapshotDao.ContentStatus;
 import org.junit.jupiter.api.Test;
 
 class SourceSnapshotDaoTest {
+
+  @Test
+  void shouldThrowWhenStoredValueIsNotAKnownContentStatus() {
+    assertThrows(IllegalArgumentException.class, () -> ContentStatus.fromValue("Missing"));
+  }
 
   @Test
   void shouldReadSnapshotStoredWithoutContentStatusAsFetchedContent() {
