@@ -2,9 +2,10 @@ package no.sikt.nva.approvals.snapshot;
 
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceChange;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
+import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
+import static no.sikt.nva.approvals.utils.TestUtils.randomTimestamp;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 import no.sikt.nva.approvals.domain.FetchedContent;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.persistence.ApprovalRepository;
 import no.sikt.nva.approvals.persistence.ChangeRepository;
@@ -59,9 +61,9 @@ class SnapshotServiceImplTest {
   void shouldNotSaveSnapshotWhenContentHashIsUnchangedSinceLatestSnapshot()
       throws SourceClientException {
     var sourceChange = randomSourceChange();
-    var latestSnapshot = randomSourceSnapshot(sourceChange.approvalIdentifier());
-    var latestContent = latestSnapshot.fetchedContent().orElseThrow();
-    var sourceResponse = new SourceResponse(randomString(), latestContent.body());
+    var content = FetchedContent.create(randomString(), randomString());
+    var latestSnapshot = SourceSnapshot.create(sourceChange, content, randomTimestamp());
+    var sourceResponse = new SourceResponse(randomString(), content.body());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.of(sourceResponse));
     when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
@@ -90,15 +92,47 @@ class SnapshotServiceImplTest {
   }
 
   @Test
-  void shouldThrowWhenSourceIsNotFound() throws SourceClientException {
+  void shouldSaveSnapshotWithoutContentWhenSourceIsNotFound() throws SourceClientException {
     var sourceChange = randomSourceChange();
-    when(sourceClient.fetchSource(any(), any())).thenReturn(Optional.empty());
+    when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
+        .thenReturn(Optional.empty());
 
-    var exception =
-        assertThrows(
-            SourceClientException.class, () -> snapshotService.createSnapshot(sourceChange));
+    snapshotService.createSnapshot(sourceChange);
 
-    assertThat(exception.getMessage(), containsString(sourceChange.source().toString()));
+    var saved = savedSnapshot();
+    assertThat(
+        saved,
+        equalTo(SourceSnapshot.create(sourceChange, new NotFoundContent(), saved.createdDate())));
+  }
+
+  @Test
+  void shouldNotSaveSnapshotWhenSourceIsStillNotFoundSinceLatestSnapshot()
+      throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    var latestSnapshot =
+        SourceSnapshot.create(sourceChange, new NotFoundContent(), randomTimestamp());
+    when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
+        .thenReturn(Optional.empty());
+    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.of(latestSnapshot));
+
+    snapshotService.createSnapshot(sourceChange);
+
+    verifyNoInteractions(approvalRepository);
+  }
+
+  @Test
+  void shouldSaveSnapshotWhenSourceChangedSinceLatestSnapshotWithoutContent()
+      throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
+        .thenReturn(Optional.empty());
+    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.of(randomSourceSnapshotWithContent(new NotFoundContent())));
+
+    snapshotService.createSnapshot(sourceChange);
+
+    assertThat(savedSnapshot().source(), equalTo(sourceChange.source()));
   }
 
   @Test
