@@ -1399,6 +1399,10 @@ components:
           type: string
           format: uri
           description: URI of the source snapshot the view was built from, a change of the approval
+        status:
+          type: string
+          enum: [Removed]
+          description: Present when the source no longer holds the document the view was built from
         identifier:
           type: string
           description: Identifier of the resource at the source
@@ -1434,6 +1438,10 @@ components:
           type: string
           format: uri
           description: URI of the source snapshot the view was built from, a change of the approval
+        status:
+          type: string
+          enum: [Removed]
+          description: Present when the source no longer holds the document the view was built from
         identifier:
           type: string
           description: The EU CT number of the trial

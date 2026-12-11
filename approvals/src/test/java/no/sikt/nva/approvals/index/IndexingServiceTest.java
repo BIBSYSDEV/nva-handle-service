@@ -18,6 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -34,6 +35,7 @@ import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.persistence.ApprovalRepository;
 import no.sikt.nva.approvals.persistence.ChangeRepository;
@@ -98,12 +100,55 @@ class IndexingServiceTest {
   }
 
   @Test
-  void shouldKeepStoredSourceViewWhenLatestSnapshotHasNoSourceContent() {
+  void shouldMarkStoredSourceViewRemovedWhenLatestSnapshotHasNoSourceContent() {
     var snapshot = givenSnapshotWithoutContent();
+    var storedView = storedFromOlderSnapshot(snapshot, CURRENT_VIEW_VERSION);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedView));
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
-    verifyNoInteractions(sourceViewRepository);
+    verify(sourceViewRepository)
+        .markRemoved(
+            new SourceViewUpdate(
+                snapshot.approvalIdentifier(),
+                snapshot.identifier(),
+                CURRENT_VIEW_VERSION,
+                storedView.view()));
+  }
+
+  @Test
+  void shouldNotReportApprovalAsFailedWhenSourceViewCanNotBeMarkedRemoved() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenThrow(new IllegalStateException());
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(), result.failed());
+  }
+
+  @Test
+  void shouldNotMarkSourceViewRemovedWhenStoredViewCanNotBeRead() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, null)));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewRepository).find(snapshot.approvalIdentifier());
+    verifyNoMoreInteractions(sourceViewRepository);
+  }
+
+  @Test
+  void shouldNotMarkSourceViewRemovedWhenApprovalHasNoStoredView() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier())).thenReturn(Optional.empty());
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewRepository).find(snapshot.approvalIdentifier());
+    verifyNoMoreInteractions(sourceViewRepository);
   }
 
   @Test
@@ -506,7 +551,13 @@ class IndexingServiceTest {
   private static StoredSourceView storedSourceView(
       SourceSnapshot snapshot, int viewVersion, SourceView view) {
     return new StoredSourceView(
-        snapshot.approvalIdentifier(), snapshot.identifier(), viewVersion, view, null, null);
+        snapshot.approvalIdentifier(),
+        snapshot.identifier(),
+        viewVersion,
+        view,
+        ViewStatus.LIVE,
+        null,
+        null);
   }
 
   private static StoredSourceView storedFromOlderSnapshot(
@@ -521,6 +572,7 @@ class IndexingServiceTest {
         SortableIdentifier.create(snapshotTime, randomUUID()),
         viewVersion,
         clinicalTrialView(),
+        ViewStatus.LIVE,
         null,
         null);
   }

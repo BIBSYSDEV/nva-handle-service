@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
 import org.slf4j.Logger;
@@ -97,8 +98,18 @@ public class DynamoDbSourceViewRepository implements SourceViewRepository {
 
   @Override
   public boolean save(SourceViewUpdate update) {
+    return write(update, ViewStatus.LIVE);
+  }
+
+  @Override
+  public boolean markRemoved(SourceViewUpdate update) {
+    return write(update, ViewStatus.REMOVED);
+  }
+
+  private boolean write(SourceViewUpdate update, ViewStatus status) {
     var now = clock.instant();
-    var document = SourceViewDao.fromSourceViewUpdate(update, now, now).toEnhancedDocument();
+    var document =
+        SourceViewDao.fromSourceViewUpdate(update, status, now, now).toEnhancedDocument();
     var attributes = table.tableSchema().itemToMap(document, true);
     try {
       client.updateItem(updateRequest(update.approvalIdentifier(), attributes));
