@@ -38,7 +38,7 @@ public class IndexingService {
   private static final String SOURCE_VIEW_FAILED_MESSAGE =
       "Could not update the source view of approval {}";
   private static final String SOURCE_WITHOUT_CONTENT_MESSAGE =
-      "Approval {} has no source content, leaving its indexed document as it is";
+      "Approval {} has no source content and is not indexed";
   private static final String SOURCE_VIEW_REJECTED_MESSAGE =
       "Stored source view of approval {} was not replaced, a newer view is already stored";
   private static final String NO_SOURCE_MAPPING_MESSAGE =
