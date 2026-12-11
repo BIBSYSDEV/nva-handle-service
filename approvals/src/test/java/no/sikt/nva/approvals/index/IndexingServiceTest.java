@@ -29,6 +29,7 @@ import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
@@ -76,6 +77,33 @@ class IndexingServiceTest {
             searchClient,
             sourceViewGenerator,
             sourceViewRepository);
+  }
+
+  @Test
+  void shouldNotReportApprovalAsFailedWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(), result.failed());
+  }
+
+  @Test
+  void shouldNotIndexDocumentWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifyNoInteractions(searchClient);
+  }
+
+  @Test
+  void shouldKeepStoredSourceViewWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verifyNoInteractions(sourceViewRepository);
   }
 
   @Test
@@ -443,6 +471,24 @@ class IndexingServiceTest {
         .save(
             new SourceViewUpdate(
                 snapshot.approvalIdentifier(), snapshot.identifier(), CURRENT_VIEW_VERSION, view));
+  }
+
+  private SourceSnapshot givenSnapshotWithoutContent() {
+    var approvalIdentifier = randomUUID();
+    var snapshot = withoutContent(randomSourceSnapshot(approvalIdentifier));
+    when(changeRepository.findLatestSnapshot(approvalIdentifier)).thenReturn(Optional.of(snapshot));
+    return snapshot;
+  }
+
+  private static SourceSnapshot withoutContent(SourceSnapshot snapshot) {
+    return new SourceSnapshot(
+        snapshot.identifier(),
+        snapshot.approvalIdentifier(),
+        snapshot.agent(),
+        snapshot.activity(),
+        snapshot.source(),
+        new NotFoundContent(),
+        snapshot.createdDate());
   }
 
   private SourceSnapshot givenSnapshotWithIndexDocument() throws IndexDocumentGeneratorException {

@@ -98,6 +98,17 @@ class FetchApprovalSourceHandlerTest {
   }
 
   @Test
+  void shouldReturnStoredSourceWhenLatestSnapshotHasNoMediaType() throws IOException {
+    var snapshot =
+        randomSourceSnapshotWithContent(new FetchedContent(null, randomString(), randomString()));
+    approvalRepository.save(snapshot);
+
+    var response = send(request(snapshot.approvalIdentifier(), Map.of()));
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_OK));
+  }
+
+  @Test
   void shouldReturnEntityTagOfLatestSnapshot() throws IOException {
     var snapshot = saveSnapshot();
 
