@@ -1,5 +1,6 @@
 package no.sikt.nva.approvals.persistence;
 
+import static java.util.Objects.isNull;
 import static no.sikt.nva.approvals.persistence.ApprovalDao.toDatabaseIdentifier;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.PK0;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.SK0;
@@ -13,6 +14,7 @@ import java.util.UUID;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.unit.nva.commons.json.JsonUtils;
 import no.unit.nva.identifiers.SortableIdentifier;
 import org.slf4j.Logger;
@@ -25,6 +27,7 @@ public record SourceViewDao(
     SortableIdentifier snapshotIdentifier,
     int viewVersion,
     JsonNode view,
+    ViewStatus status,
     Instant createdDate,
     Instant modifiedDate)
     implements DatabaseEntry {
@@ -35,12 +38,13 @@ public record SourceViewDao(
       "Stored source view of approval {} can not be read and will be rebuilt";
 
   public static SourceViewDao fromSourceViewUpdate(
-      SourceViewUpdate update, Instant createdDate, Instant modifiedDate) {
+      SourceViewUpdate update, ViewStatus status, Instant createdDate, Instant modifiedDate) {
     return new SourceViewDao(
         update.approvalIdentifier(),
         update.snapshotIdentifier(),
         update.viewVersion(),
         JsonUtils.dtoObjectMapper.valueToTree(update.view()),
+        status,
         createdDate,
         modifiedDate);
   }
@@ -52,7 +56,13 @@ public record SourceViewDao(
 
   public StoredSourceView toStoredSourceView() {
     return new StoredSourceView(
-        approvalIdentifier, snapshotIdentifier, viewVersion, readView(), createdDate, modifiedDate);
+        approvalIdentifier,
+        snapshotIdentifier,
+        viewVersion,
+        readView(),
+        viewStatus(),
+        createdDate,
+        modifiedDate);
   }
 
   public EnhancedDocument toEnhancedDocument() {
@@ -66,6 +76,10 @@ public record SourceViewDao(
   @Override
   public String getDatabaseIdentifier() {
     return SORT_KEY;
+  }
+
+  private ViewStatus viewStatus() {
+    return isNull(status) ? ViewStatus.LIVE : status;
   }
 
   private SourceView readView() {
