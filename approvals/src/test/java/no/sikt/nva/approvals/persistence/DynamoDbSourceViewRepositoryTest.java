@@ -28,6 +28,7 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Status;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.unit.nva.commons.json.JsonUtils;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
@@ -49,6 +50,7 @@ class DynamoDbSourceViewRepositoryTest {
   private static final String TABLE = ENVIRONMENT.readEnv(DynamoDbConstants.TABLE);
   private static final Instant NEWER_SNAPSHOT = Instant.parse("2026-11-20T12:00:00Z");
   private static final Instant OLDER_SNAPSHOT = NEWER_SNAPSHOT.minusSeconds(3600);
+  private static final Instant RECOVERED_SNAPSHOT = NEWER_SNAPSHOT.plusSeconds(3600);
   private static final Instant FIRST_SAVE = Instant.parse("2026-11-20T13:00:00Z");
   private static final Instant SECOND_SAVE = FIRST_SAVE.plusSeconds(60);
   private static final int VIEW_VERSION = 1;
@@ -189,6 +191,54 @@ class DynamoDbSourceViewRepositoryTest {
     assertEquals(Optional.of(stored(stored, FIRST_SAVE, FIRST_SAVE)), find());
   }
 
+  @Test
+  void shouldMarkStoredSourceViewRemoved() {
+    var update = update(OLDER_SNAPSHOT, VIEW_VERSION);
+    repository.save(update);
+
+    assertTrue(repositoryAt(SECOND_SAVE).markRemoved(removal(update, NEWER_SNAPSHOT)));
+    assertEquals(Optional.of(ViewStatus.REMOVED), find().map(StoredSourceView::status));
+  }
+
+  @Test
+  void shouldKeepViewWhenStoredSourceViewIsMarkedRemoved() {
+    var update = update(OLDER_SNAPSHOT, VIEW_VERSION);
+    repository.save(update);
+
+    repositoryAt(SECOND_SAVE).markRemoved(removal(update, NEWER_SNAPSHOT));
+
+    assertEquals(Optional.of(update.view()), find().map(StoredSourceView::view));
+  }
+
+  @Test
+  void shouldMarkSourceViewLiveAgainWhenItIsSavedAfterRemoval() {
+    var update = update(OLDER_SNAPSHOT, VIEW_VERSION);
+    repository.save(update);
+    repositoryAt(SECOND_SAVE).markRemoved(removal(update, NEWER_SNAPSHOT));
+
+    assertTrue(repositoryAt(SECOND_SAVE).save(update(RECOVERED_SNAPSHOT, VIEW_VERSION)));
+    assertEquals(Optional.of(ViewStatus.LIVE), find().map(StoredSourceView::status));
+  }
+
+  @Test
+  void shouldReadStoredSourceViewWithoutStatusAsLive() {
+    var update = update(NEWER_SNAPSHOT, VIEW_VERSION);
+    enhancedTable()
+        .putItem(
+            SourceViewDao.fromSourceViewUpdate(update, null, FIRST_SAVE, FIRST_SAVE)
+                .toEnhancedDocument());
+
+    assertEquals(Optional.of(ViewStatus.LIVE), find().map(StoredSourceView::status));
+  }
+
+  private SourceViewUpdate removal(SourceViewUpdate update, Instant snapshotTime) {
+    return new SourceViewUpdate(
+        update.approvalIdentifier(),
+        SortableIdentifier.create(snapshotTime, randomUUID()),
+        update.viewVersion(),
+        update.view());
+  }
+
   private void storeWithUnreadableView(SourceViewUpdate update) {
     var unreadableView = JsonUtils.dtoObjectMapper.createObjectNode().put(TYPE, UNKNOWN_VIEW_TYPE);
     var dao =
@@ -197,6 +247,7 @@ class DynamoDbSourceViewRepositoryTest {
             update.snapshotIdentifier(),
             update.viewVersion(),
             unreadableView,
+            ViewStatus.LIVE,
             FIRST_SAVE,
             FIRST_SAVE);
     enhancedTable().putItem(dao.toEnhancedDocument());
@@ -258,6 +309,7 @@ class DynamoDbSourceViewRepositoryTest {
         update.snapshotIdentifier(),
         update.viewVersion(),
         update.view(),
+        ViewStatus.LIVE,
         createdDate,
         modifiedDate);
   }
