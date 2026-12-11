@@ -14,9 +14,11 @@ import static no.sikt.nva.approvals.utils.UriConstants.eventId;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.nullValue;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import no.sikt.nva.approvals.domain.ApprovalActivity;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.unit.nva.commons.json.JsonUtils;
@@ -81,6 +83,31 @@ class SourceSnapshotResponseTest {
     assertThat(
         response.checksum().checksumValue(),
         equalTo(snapshot.fetchedContent().orElseThrow().hash()));
+  }
+
+  @Test
+  void shouldHaveNoMediaTypeWhenSourceWasNotFound() {
+    var snapshot = snapshotWithoutContent();
+
+    var response = SourceSnapshotResponse.create(snapshot, API_HOST);
+
+    assertThat(response.mediaType(), nullValue());
+  }
+
+  @Test
+  void shouldHaveNoChecksumWhenSourceWasNotFound() {
+    var snapshot = snapshotWithoutContent();
+
+    var response = SourceSnapshotResponse.create(snapshot, API_HOST);
+
+    assertThat(response.checksum(), nullValue());
+  }
+
+  private static SourceSnapshot snapshotWithoutContent() {
+    return SourceSnapshot.create(
+        randomRevisionChange(randomUUID(), randomTimestamp(), CREATE_APPROVAL),
+        new NotFoundContent(),
+        randomTimestamp());
   }
 
   @Test

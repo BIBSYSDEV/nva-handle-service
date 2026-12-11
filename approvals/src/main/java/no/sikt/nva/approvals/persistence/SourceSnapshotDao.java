@@ -18,7 +18,9 @@ import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.ApprovalActivity;
 import no.sikt.nva.approvals.domain.ApprovalRevisionTrigger;
+import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.FetchedContent;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.Trigger;
@@ -40,6 +42,7 @@ public record SourceSnapshotDao(
     String contentType,
     String body,
     String contentHash,
+    ContentStatus contentStatus,
     Instant createdDate)
     implements JsonSerializable, ChangeDao {
 
@@ -60,7 +63,21 @@ public record SourceSnapshotDao(
         content.map(FetchedContent::type).orElse(null),
         content.map(FetchedContent::body).orElse(null),
         content.map(FetchedContent::hash).orElse(null),
+        contentStatus(snapshot.content()),
         snapshot.createdDate());
+  }
+
+  private static ContentStatus contentStatus(Content content) {
+    return switch (content) {
+      case FetchedContent _ -> ContentStatus.FETCHED;
+      case NotFoundContent _ -> ContentStatus.NOT_FOUND;
+    };
+  }
+
+  private Content content() {
+    return ContentStatus.NOT_FOUND == contentStatus
+        ? new NotFoundContent()
+        : new FetchedContent(contentType, body, contentHash);
   }
 
   @Override
@@ -71,7 +88,7 @@ public record SourceSnapshotDao(
         new Agent(customerIdentifier, clientIdentifier),
         toTrigger(),
         source,
-        new FetchedContent(contentType, body, contentHash),
+        content(),
         createdDate);
   }
 
@@ -101,6 +118,31 @@ public record SourceSnapshotDao(
   @Override
   public String getDatabaseIdentifier() {
     return SNAPSHOT_KEY.formatted(identifier);
+  }
+
+  /** Snapshots stored before the source could be absent have no status and hold fetched content. */
+  public enum ContentStatus {
+    FETCHED("Fetched"),
+    NOT_FOUND("NotFound");
+
+    private final String value;
+
+    ContentStatus(String value) {
+      this.value = value;
+    }
+
+    @JsonCreator
+    public static ContentStatus fromValue(String value) {
+      return Arrays.stream(values())
+          .filter(contentStatus -> contentStatus.value.equals(value))
+          .findFirst()
+          .orElseThrow();
+    }
+
+    @JsonValue
+    public String getValue() {
+      return value;
+    }
   }
 
   public enum Activity {
