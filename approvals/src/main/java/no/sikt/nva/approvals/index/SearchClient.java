@@ -38,6 +38,7 @@ import org.slf4j.LoggerFactory;
 public class SearchClient {
 
   private static final String INDEXING_FAILED_MESSAGE = "Failed to index documents in: ";
+  private static final String DELETION_FAILED_MESSAGE = "Failed to delete documents in: ";
   private static final String INDEX_CREATION_FAILED_MESSAGE = "Failed to create index: ";
   private static final String INDEX_DELETION_FAILED_MESSAGE = "Failed to delete index: ";
   private static final String INDEX_ALREADY_EXISTS = "resource_already_exists_exception";
@@ -47,8 +48,7 @@ public class SearchClient {
   public static final String SEARCH_INDEX = "SEARCH_INDEX";
   private static final String MAPPINGS_FILE = "index/approval-mappings.json";
   private static final TypeMapping MAPPINGS = readMappings();
-  private static final String DOCUMENT_REJECTED_MESSAGE =
-      "IndexDocument with id {} was rejected: {}";
+  private static final String DOCUMENT_REJECTED_MESSAGE = "Document with id {} was rejected: {}";
   private static final Logger LOGGER = LoggerFactory.getLogger(SearchClient.class);
 
   private final OpenSearchClient client;
@@ -93,11 +93,17 @@ public class SearchClient {
 
   public Set<UUID> index(Collection<IndexDocument> documents) {
     return attempt(() -> client.bulk(createBulkRequest(documents)))
-        .map(SearchClient::indexedIdentifiers)
+        .map(SearchClient::acceptedIdentifiers)
         .orElseThrow(this::indexingException);
   }
 
-  private static Set<UUID> indexedIdentifiers(BulkResponse response) {
+  public Set<UUID> delete(Set<UUID> approvalIdentifiers) {
+    return attempt(() -> client.bulk(createDeleteRequest(approvalIdentifiers)))
+        .map(SearchClient::acceptedIdentifiers)
+        .orElseThrow(this::documentDeletionException);
+  }
+
+  private static Set<UUID> acceptedIdentifiers(BulkResponse response) {
     response.items().stream().filter(SearchClient::isRejected).forEach(SearchClient::logRejection);
     return response.items().stream()
         .filter(not(SearchClient::isRejected))
@@ -121,6 +127,10 @@ public class SearchClient {
 
   private SearchClientException indexingException(Failure<Set<UUID>> failure) {
     return new SearchClientException(INDEXING_FAILED_MESSAGE + indexName, failure.getException());
+  }
+
+  private SearchClientException documentDeletionException(Failure<Set<UUID>> failure) {
+    return new SearchClientException(DELETION_FAILED_MESSAGE + indexName, failure.getException());
   }
 
   private static TypeMapping readMappings() {
@@ -180,6 +190,22 @@ public class SearchClient {
     return new BulkRequest.Builder()
         .index(indexName)
         .operations(documents.stream().map(this::toBulkOperation).toList())
+        .build();
+  }
+
+  private BulkRequest createDeleteRequest(Set<UUID> approvalIdentifiers) {
+    return new BulkRequest.Builder()
+        .index(indexName)
+        .operations(
+            approvalIdentifiers.stream()
+                .map(
+                    approvalIdentifier ->
+                        new BulkOperation.Builder()
+                            .delete(
+                                operation ->
+                                    operation.index(indexName).id(approvalIdentifier.toString()))
+                            .build())
+                .toList())
         .build();
   }
 
