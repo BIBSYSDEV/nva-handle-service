@@ -173,8 +173,13 @@
 
 :status a rdf:Property ;
     rdfs:label "status" ;
-    rdfs:comment "The status value as named by the source" ;
-    rdfs:domain :Status ;
+    rdfs:comment "A status value, as named by the source" ;
+    rdfs:range xsd:string .
+
+:viewStatus a rdf:Property ;
+    rdfs:label "viewStatus" ;
+    rdfs:subPropertyOf :status ;
+    rdfs:comment "Removed when the source no longer holds the document the view was built from" ;
     rdfs:range xsd:string .
 
 :event a rdf:Property ;

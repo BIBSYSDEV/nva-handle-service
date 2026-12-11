@@ -25,6 +25,10 @@
     "source": {
       "@type": "@id"
     },
+    "status": {
+      "@id": "viewStatus",
+      "@type": "xsd:string"
+    },
     "handle": {
       "@type": "@id"
     },
@@ -128,6 +132,12 @@
         "title": { "@id": "schema:name", "@type": "xsd:string" }
       }
     },
+    "Status": {
+      "@id": "Status",
+      "@context": {
+        "status": { "@type": "xsd:string" }
+      }
+    },
     "ClinicalTrialView": {
       "@id": "ClinicalTrialView",
       "@context": {
@@ -136,7 +146,6 @@
         "title": { "@id": "schema:name", "@type": "xsd:string" },
         "modified": { "@id": "schema:dateModified", "@type": "xsd:dateTime" },
         "statuses": { "@id": "regionStatus", "@container": "@set" },
-        "status": { "@type": "xsd:string" },
         "region": { "@type": "xsd:string" },
         "events": { "@id": "event", "@container": "@set" },
         "date": { "@type": "xsd:date" },

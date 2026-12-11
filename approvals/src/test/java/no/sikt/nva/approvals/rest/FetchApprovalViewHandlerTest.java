@@ -194,6 +194,39 @@ class FetchApprovalViewHandlerTest {
   }
 
   @Test
+  void shouldReturnRemovedStatusWhenSourceIsNoLongerHeldBySource() throws IOException {
+    var storedView = givenStoredViewWithStatus(ViewStatus.REMOVED);
+
+    var body = bodyOf(send(request(storedView.approvalIdentifier(), Map.of())));
+
+    assertEquals("Removed", body.get("status").asText());
+  }
+
+  @Test
+  void shouldNotReturnStatusWhenSourceViewIsLive() throws IOException {
+    var storedView = givenStoredViewWithStatus(ViewStatus.LIVE);
+
+    var body = bodyOf(send(request(storedView.approvalIdentifier(), Map.of())));
+
+    assertFalse(body.has("status"));
+  }
+
+  private StoredSourceView givenStoredViewWithStatus(ViewStatus status) {
+    var storedView =
+        new StoredSourceView(
+            UUID.randomUUID(),
+            SortableIdentifier.next(),
+            VIEW_VERSION,
+            new BasicSourceView(randomString(), randomString()),
+            status,
+            SAVED,
+            SAVED);
+    when(sourceViewService.fetchStoredView(storedView.approvalIdentifier()))
+        .thenReturn(Optional.of(storedView));
+    return storedView;
+  }
+
+  @Test
   void shouldReturnNotFoundWhenApprovalHasNoView() throws IOException {
     var approvalIdentifier = UUID.randomUUID();
     when(sourceViewService.fetchStoredView(approvalIdentifier)).thenReturn(Optional.empty());
