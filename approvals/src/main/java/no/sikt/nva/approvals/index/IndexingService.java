@@ -36,6 +36,8 @@ public class IndexingService {
   private static final String APPROVAL_NOT_FOUND_MESSAGE = "Approval not found ";
   private static final String INDEXING_FAILED_MESSAGE =
       "Could not create an index document of approval {}";
+  private static final String UNLISTING_FAILED_MESSAGE =
+      "Could not delete the indexed document of approval {}";
   private static final String SOURCE_VIEW_FAILED_MESSAGE =
       "Could not update the source view of approval {}";
   private static final String SOURCE_VIEW_REJECTED_MESSAGE =
@@ -97,9 +99,10 @@ public class IndexingService {
             .filter(this::markSourceViewRemoved)
             .map(SourceSnapshot::approvalIdentifier)
             .collect(toSet());
+    var unlisted = unlistDocuments(removed);
     var indexable = approvalIdentifiers.stream().filter(not(excluded::contains)).toList();
     var indexed = indexDocuments(createIndexDocuments(indexable));
-    var handled = handled(approvalIdentifiers, indexed, removed);
+    var handled = handled(approvalIdentifiers, indexed, unlisted);
     return new IndexingResult(handled, failed(approvalIdentifiers, handled));
   }
 
@@ -128,9 +131,9 @@ public class IndexingService {
   }
 
   private static Set<UUID> handled(
-      Collection<UUID> approvalIdentifiers, Set<UUID> indexed, Set<UUID> withoutContent) {
+      Collection<UUID> approvalIdentifiers, Set<UUID> indexed, Set<UUID> unlisted) {
     return approvalIdentifiers.stream()
-        .filter(identifier -> indexed.contains(identifier) || withoutContent.contains(identifier))
+        .filter(identifier -> indexed.contains(identifier) || unlisted.contains(identifier))
         .collect(toSet());
   }
 
@@ -143,6 +146,19 @@ public class IndexingService {
 
   private static Set<UUID> failed(Collection<UUID> approvalIdentifiers, Set<UUID> indexed) {
     return approvalIdentifiers.stream().filter(not(indexed::contains)).collect(toSet());
+  }
+
+  private Set<UUID> unlistDocuments(Set<UUID> approvalIdentifiers) {
+    return approvalIdentifiers.isEmpty()
+        ? Set.of()
+        : attempt(() -> searchClient.delete(approvalIdentifiers))
+            .orElse(failure -> skipFailedUnlisting(approvalIdentifiers));
+  }
+
+  private static Set<UUID> skipFailedUnlisting(Set<UUID> approvalIdentifiers) {
+    approvalIdentifiers.forEach(
+        approvalIdentifier -> LOGGER.warn(UNLISTING_FAILED_MESSAGE, approvalIdentifier));
+    return Set.of();
   }
 
   private Set<UUID> indexDocuments(Collection<IndexDocument> documents) {

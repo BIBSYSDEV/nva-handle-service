@@ -96,7 +96,28 @@ class IndexingServiceTest {
 
     indexingService.index(List.of(snapshot.approvalIdentifier()));
 
-    verifyNoInteractions(searchClient);
+    verify(searchClient).delete(Set.of(snapshot.approvalIdentifier()));
+    verifyNoMoreInteractions(searchClient);
+  }
+
+  @Test
+  void shouldDeleteIndexedDocumentWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(searchClient).delete(Set.of(snapshot.approvalIdentifier()));
+  }
+
+  @Test
+  void shouldReportApprovalAsFailedWhenDeletingItsDocumentThrows() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(searchClient.delete(Set.of(snapshot.approvalIdentifier())))
+        .thenThrow(new IllegalStateException());
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(snapshot.approvalIdentifier()), result.failed());
   }
 
   @Test
@@ -522,6 +543,7 @@ class IndexingServiceTest {
     var approvalIdentifier = randomUUID();
     var snapshot = withoutContent(randomSourceSnapshot(approvalIdentifier));
     when(changeRepository.findLatestSnapshot(approvalIdentifier)).thenReturn(Optional.of(snapshot));
+    when(searchClient.delete(Set.of(approvalIdentifier))).thenReturn(Set.of(approvalIdentifier));
     return snapshot;
   }
 
