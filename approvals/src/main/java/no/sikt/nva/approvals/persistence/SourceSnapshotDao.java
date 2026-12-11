@@ -125,6 +125,9 @@ public record SourceSnapshotDao(
     FETCHED("Fetched"),
     NOT_FOUND("NotFound");
 
+    private static final String UNKNOWN_STATUS_MESSAGE =
+        "Unknown content status, expected Fetched or NotFound";
+
     private final String value;
 
     ContentStatus(String value) {
@@ -136,7 +139,7 @@ public record SourceSnapshotDao(
       return Arrays.stream(values())
           .filter(contentStatus -> contentStatus.value.equals(value))
           .findFirst()
-          .orElseThrow();
+          .orElseThrow(() -> new IllegalArgumentException(UNKNOWN_STATUS_MESSAGE));
     }
 
     @JsonValue
