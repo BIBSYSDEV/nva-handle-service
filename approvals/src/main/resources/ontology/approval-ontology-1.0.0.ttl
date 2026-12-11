@@ -173,7 +173,8 @@
 
 :status a rdf:Property ;
     rdfs:label "status" ;
-    rdfs:comment "A status value, as named by the source, or Removed when the source no longer holds the document" ;
+    rdfs:comment "The status value as named by the source" ;
+    rdfs:domain :Status ;
     rdfs:range xsd:string .
 
 :event a rdf:Property ;
