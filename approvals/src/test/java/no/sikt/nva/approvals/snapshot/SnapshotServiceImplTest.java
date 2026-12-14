@@ -106,6 +106,30 @@ class SnapshotServiceImplTest {
   }
 
   @Test
+  void shouldSaveSnapshotWithoutContentWhenSourceOfFetchedSnapshotIsNotFound()
+      throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    var content = FetchedContent.create(randomString(), randomString());
+    givenLatestSnapshotIsNotFoundAgain(sourceChange, content);
+
+    snapshotService.createSnapshot(sourceChange);
+
+    assertThat(savedSnapshot().content(), equalTo(new NotFoundContent()));
+  }
+
+  @Test
+  void shouldSaveSnapshotWithoutContentWhenStoredSnapshotHasNoContentHash()
+      throws SourceClientException {
+    var sourceChange = randomSourceChange();
+    var content = new FetchedContent(randomString(), randomString(), null);
+    givenLatestSnapshotIsNotFoundAgain(sourceChange, content);
+
+    snapshotService.createSnapshot(sourceChange);
+
+    assertThat(savedSnapshot().content(), equalTo(new NotFoundContent()));
+  }
+
+  @Test
   void shouldNotSaveSnapshotWhenSourceIsStillNotFoundSinceLatestSnapshot()
       throws SourceClientException {
     var sourceChange = randomSourceChange();
@@ -119,6 +143,16 @@ class SnapshotServiceImplTest {
     snapshotService.createSnapshot(sourceChange);
 
     verifyNoInteractions(approvalRepository);
+  }
+
+  private void givenLatestSnapshotIsNotFoundAgain(
+      CreateSnapshotRequest sourceChange, FetchedContent storedContent)
+      throws SourceClientException {
+    var latestSnapshot = SourceSnapshot.create(sourceChange, storedContent, randomTimestamp());
+    when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
+        .thenReturn(Optional.empty());
+    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+        .thenReturn(Optional.of(latestSnapshot));
   }
 
   @Test

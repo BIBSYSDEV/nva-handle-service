@@ -1,7 +1,7 @@
 package no.sikt.nva.approvals.snapshot;
 
 import java.time.Instant;
-import java.util.Optional;
+import java.util.Objects;
 import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.NotFoundContent;
@@ -65,13 +65,16 @@ public class SnapshotServiceImpl implements SnapshotService {
   private static boolean hasChanged(
       SourceSnapshot latestSnapshot, CreateSnapshotRequest createSnapshotRequest, Content content) {
     return !latestSnapshot.source().equals(createSnapshotRequest.source())
-        || !contentHash(latestSnapshot.content()).equals(contentHash(content));
+        || !isSameContent(latestSnapshot.content(), content);
   }
 
-  private static Optional<String> contentHash(Content content) {
-    return content instanceof FetchedContent fetchedContent
-        ? Optional.ofNullable(fetchedContent.hash())
-        : Optional.empty();
+  private static boolean isSameContent(Content storedContent, Content fetchedContent) {
+    return switch (storedContent) {
+      case NotFoundContent _ -> fetchedContent instanceof NotFoundContent;
+      case FetchedContent stored ->
+          fetchedContent instanceof FetchedContent fetched
+              && Objects.equals(stored.hash(), fetched.hash());
+    };
   }
 
   private Content fetchContent(CreateSnapshotRequest createSnapshotRequest)
