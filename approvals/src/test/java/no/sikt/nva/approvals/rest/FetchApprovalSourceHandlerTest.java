@@ -98,14 +98,14 @@ class FetchApprovalSourceHandlerTest {
   }
 
   @Test
-  void shouldReturnStoredSourceWhenLatestSnapshotHasNoMediaType() throws IOException {
+  void shouldReturnUnknownMediaTypeWhenLatestSnapshotHasNoMediaType() throws IOException {
     var snapshot =
         randomSourceSnapshotWithContent(new FetchedContent(null, randomString(), randomString()));
     approvalRepository.save(snapshot);
 
     var response = send(request(snapshot.approvalIdentifier(), Map.of()));
 
-    assertThat(response.getStatusCode(), equalTo(HTTP_OK));
+    assertThat(response.getHeaders().get(CONTENT_TYPE_HEADER), equalTo("application/octet-stream"));
   }
 
   @Test
