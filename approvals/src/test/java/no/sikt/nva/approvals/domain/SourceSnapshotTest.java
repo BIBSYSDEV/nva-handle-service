@@ -28,7 +28,7 @@ class SourceSnapshotTest {
     var later =
         SourceSnapshot.create(olderTrigger, randomContent(), now.plusSeconds(TRIGGER_DELAY));
 
-    assertThat(later.identifier().toString(), greaterThan(earlier.identifier().toString()));
+    assertThat(later.identifier(), greaterThan(earlier.identifier()));
   }
 
   @Test
