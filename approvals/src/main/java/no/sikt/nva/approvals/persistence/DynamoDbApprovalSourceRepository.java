@@ -78,7 +78,7 @@ public class DynamoDbApprovalSourceRepository implements ApprovalSourceRepositor
     }
   }
 
-  private static Expression sourceMatches(URI expectedSource) {
+  static Expression sourceMatches(URI expectedSource) {
     return Expression.builder()
         .expression(SOURCE_MATCHES)
         .expressionNames(Map.of(SOURCE_ATTRIBUTE, SOURCE))

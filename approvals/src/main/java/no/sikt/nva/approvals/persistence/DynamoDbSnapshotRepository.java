@@ -2,6 +2,7 @@ package no.sikt.nva.approvals.persistence;
 
 import static java.util.Objects.isNull;
 import static no.sikt.nva.approvals.persistence.ApprovalDao.toDatabaseIdentifier;
+import static no.sikt.nva.approvals.persistence.DynamoDbApprovalSourceRepository.sourceMatches;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.PK0;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.SK0;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.STRING;
@@ -14,7 +15,6 @@ import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.expected
 import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.hasCancellationReasonAt;
 import static no.sikt.nva.approvals.persistence.LatestRevisionCondition.toModifiedExceptionIfConditionFailed;
 
-import java.net.URI;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,11 +42,6 @@ public class DynamoDbSnapshotRepository implements SnapshotRepository {
   private static final String NO_FAILURE = "None";
   private static final String AND = " AND ";
   private static final String PARTITION_KEY_ATTRIBUTE = "#pk";
-  private static final String SOURCE = "source";
-  private static final String SOURCE_ATTRIBUTE = "#source";
-  private static final String EXPECTED_SOURCE_VALUE = ":expectedSource";
-  private static final String SOURCE_MATCHES =
-      "%s = %s".formatted(SOURCE_ATTRIBUTE, EXPECTED_SOURCE_VALUE);
   private static final String SNAPSHOT_VERSION_ATTRIBUTE = "#snapshotVersion";
   private static final String EXPECTED_SNAPSHOT_VERSION_VALUE = ":expectedSnapshotVersion";
   private static final String APPROVAL_EXISTS =
@@ -143,19 +138,11 @@ public class DynamoDbSnapshotRepository implements SnapshotRepository {
             .build();
     return Expression.join(
         Expression.join(
-            Expression.join(approvalExists, sourceCondition(expectedState.source()), AND),
+            Expression.join(approvalExists, sourceMatches(expectedState.source()), AND),
             expectedRevisionCondition(expectedState.latestRevision()),
             AND),
         snapshotVersionCondition(expectedState.snapshotVersion()),
         AND);
-  }
-
-  private static Expression sourceCondition(URI source) {
-    return Expression.builder()
-        .expression(SOURCE_MATCHES)
-        .expressionNames(Map.of(SOURCE_ATTRIBUTE, SOURCE))
-        .expressionValues(Map.of(EXPECTED_SOURCE_VALUE, AttributeValue.fromS(source.toString())))
-        .build();
   }
 
   private static Expression snapshotVersionCondition(Long snapshotVersion) {
