@@ -8,6 +8,7 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomRevision;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
@@ -102,9 +103,21 @@ class DynamoDbApprovalSourceRepositoryTest {
         new DynamoDbApprovalSourceRepository(
             clientUpdatingApprovalBeforeWrite(update), ENVIRONMENT);
 
-    repository.replaceSource(approvalIdentifier, DOUBLED_SOURCE, REPAIRED_SOURCE);
+    var replaced = repository.replaceSource(approvalIdentifier, DOUBLED_SOURCE, REPAIRED_SOURCE);
 
+    assertTrue(replaced);
     assertEquals(update.approval().version(), storedApproval(approvalIdentifier).version());
+    assertEquals(
+        Map.of(approvalIdentifier, REPAIRED_SOURCE),
+        sourceRepository.findSources(List.of(approvalIdentifier)));
+  }
+
+  @Test
+  void shouldNotCreateApprovalWhenReplacingSourceOfApprovalThatDoesNotExist() {
+    var approvalIdentifier = randomUUID();
+
+    assertFalse(sourceRepository.replaceSource(approvalIdentifier, DOUBLED_SOURCE, OTHER_SOURCE));
+    assertEquals(Map.of(), sourceRepository.findSources(List.of(approvalIdentifier)));
   }
 
   private DynamoDbClient clientUpdatingApprovalBeforeWrite(ApprovalRevision update) {
