@@ -39,8 +39,8 @@ public record SourceSnapshot(
   }
 
   /**
-   * The identifier is ordered by when the snapshot was created, so the latest snapshot is the one
-   * saved last.
+   * The identifier is ordered by when the snapshot was created, not by its trigger. The order
+   * follows the clock of the instance that created the snapshot, at millisecond precision.
    */
   private static SortableIdentifier createIdentifier(Instant createdDate) {
     return SortableIdentifier.create(createdDate, UUID.randomUUID());
