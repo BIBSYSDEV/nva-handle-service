@@ -41,11 +41,8 @@ public class DynamoDbSnapshotRepository implements SnapshotRepository {
   private static final int SNAPSHOT_ITEM_INDEX = 1;
   private static final String NO_FAILURE = "None";
   private static final String AND = " AND ";
-  private static final String PARTITION_KEY_ATTRIBUTE = "#pk";
   private static final String SNAPSHOT_VERSION_ATTRIBUTE = "#snapshotVersion";
   private static final String EXPECTED_SNAPSHOT_VERSION_VALUE = ":expectedSnapshotVersion";
-  private static final String APPROVAL_EXISTS =
-      "attribute_exists(%s)".formatted(PARTITION_KEY_ATTRIBUTE);
   private static final String SNAPSHOT_VERSION_MISSING =
       "attribute_not_exists(%s)".formatted(SNAPSHOT_VERSION_ATTRIBUTE);
   private static final String SNAPSHOT_VERSION_MATCHES =
@@ -131,14 +128,9 @@ public class DynamoDbSnapshotRepository implements SnapshotRepository {
   }
 
   private static Expression condition(SnapshotState expectedState) {
-    var approvalExists =
-        Expression.builder()
-            .expression(APPROVAL_EXISTS)
-            .expressionNames(Map.of(PARTITION_KEY_ATTRIBUTE, PK0))
-            .build();
     return Expression.join(
         Expression.join(
-            Expression.join(approvalExists, sourceMatches(expectedState.source()), AND),
+            sourceMatches(expectedState.source()),
             expectedRevisionCondition(expectedState.latestRevision()),
             AND),
         snapshotVersionCondition(expectedState.snapshotVersion()),
