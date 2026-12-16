@@ -8,6 +8,7 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomRevision;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
+import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -83,6 +84,17 @@ class DynamoDbSnapshotRepositoryTest {
     var approval = saveApproval(randomApproval(randomHandle()));
     var state = snapshotState(approval.identifier());
     updateApproval(approval);
+    var snapshot = randomSourceSnapshot(approval.identifier());
+
+    assertThrows(ApprovalModifiedException.class, () -> snapshotRepository.save(snapshot, state));
+  }
+
+  @Test
+  void shouldRejectSnapshotWhenSourceWasReplacedAfterStateWasRead() {
+    var approval = saveApproval(randomApproval(randomHandle()));
+    var state = snapshotState(approval.identifier());
+    new DynamoDbApprovalSourceRepository(dynamoDbLocal.client(), ENVIRONMENT)
+        .replaceSource(approval.identifier(), approval.source(), randomUri());
     var snapshot = randomSourceSnapshot(approval.identifier());
 
     assertThrows(ApprovalModifiedException.class, () -> snapshotRepository.save(snapshot, state));
