@@ -2,6 +2,9 @@ package no.sikt.nva.approvals.persistence;
 
 import static java.util.stream.Collectors.toMap;
 import static no.sikt.nva.approvals.persistence.ApprovalDao.toDatabaseIdentifier;
+import static no.sikt.nva.approvals.persistence.DynamoDbConstants.PK0;
+import static no.sikt.nva.approvals.persistence.DynamoDbConstants.SK0;
+import static no.sikt.nva.approvals.persistence.DynamoDbConstants.STRING;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.TABLE;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.defaultDynamoClient;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.documentTableSchema;
@@ -17,14 +20,16 @@ import java.util.stream.IntStream;
 import no.unit.nva.commons.json.JsonUtils;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
+import software.amazon.awssdk.enhanced.dynamodb.AttributeConverterProvider;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.Expression;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 import software.amazon.awssdk.enhanced.dynamodb.model.BatchGetItemEnhancedRequest;
-import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.IgnoreNullsMode;
 import software.amazon.awssdk.enhanced.dynamodb.model.ReadBatch;
+import software.amazon.awssdk.enhanced.dynamodb.model.UpdateItemEnhancedRequest;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -60,22 +65,27 @@ public class DynamoDbApprovalSourceRepository implements ApprovalSourceRepositor
 
   @Override
   public boolean replaceSource(UUID approvalIdentifier, URI expectedSource, URI newSource) {
-    return Optional.ofNullable(table.getItem(key(approvalIdentifier)))
-        .map(document -> putWithNewSource(document, expectedSource, newSource))
-        .orElse(false);
-  }
-
-  private boolean putWithNewSource(EnhancedDocument document, URI expectedSource, URI newSource) {
     try {
-      table.putItem(
-          PutItemEnhancedRequest.builder(EnhancedDocument.class)
-              .item(document.toBuilder().putString(SOURCE, newSource.toString()).build())
+      table.updateItem(
+          UpdateItemEnhancedRequest.builder(EnhancedDocument.class)
+              .item(sourceDocument(approvalIdentifier, newSource))
               .conditionExpression(sourceMatches(expectedSource))
+              .ignoreNullsMode(IgnoreNullsMode.SCALAR_ONLY)
               .build());
       return true;
     } catch (ConditionalCheckFailedException ignored) {
       return false;
     }
+  }
+
+  private static EnhancedDocument sourceDocument(UUID approvalIdentifier, URI source) {
+    var databaseIdentifier = toDatabaseIdentifier(approvalIdentifier);
+    return EnhancedDocument.builder()
+        .attributeConverterProviders(AttributeConverterProvider.defaultProvider())
+        .put(PK0, databaseIdentifier, STRING)
+        .put(SK0, databaseIdentifier, STRING)
+        .putString(SOURCE, source.toString())
+        .build();
   }
 
   static Expression sourceMatches(URI expectedSource) {

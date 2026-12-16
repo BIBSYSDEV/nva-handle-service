@@ -2,21 +2,30 @@ package no.sikt.nva.approvals.persistence;
 
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.domain.ApprovalActivity.CREATE_APPROVAL;
+import static no.sikt.nva.approvals.domain.ApprovalActivity.UPDATE_APPROVAL;
 import static no.sikt.nva.approvals.persistence.DynamoDbLocal.dynamoDBLocal;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomRevision;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
+import no.sikt.nva.approvals.domain.ApprovalRevision;
 import nva.commons.core.Environment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.stubbing.Answer;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.UpdateItemRequest;
 
 class DynamoDbApprovalSourceRepositoryTest {
 
@@ -83,6 +92,36 @@ class DynamoDbApprovalSourceRepositoryTest {
         approval, approvalRepository.findByApprovalIdentifier(approval).orElseThrow().identifier());
     assertEquals(
         Map.of(approval, REPAIRED_SOURCE), sourceRepository.findSources(List.of(approval)));
+  }
+
+  @Test
+  void shouldKeepApprovalUpdateMadeWhileSourceIsReplaced() {
+    var approvalIdentifier = saveApprovalWithSource(DOUBLED_SOURCE);
+    var update = randomRevision(storedApproval(approvalIdentifier), UPDATE_APPROVAL);
+    var repository =
+        new DynamoDbApprovalSourceRepository(
+            clientUpdatingApprovalBeforeWrite(update), ENVIRONMENT);
+
+    repository.replaceSource(approvalIdentifier, DOUBLED_SOURCE, REPAIRED_SOURCE);
+
+    assertEquals(update.approval().version(), storedApproval(approvalIdentifier).version());
+  }
+
+  private DynamoDbClient clientUpdatingApprovalBeforeWrite(ApprovalRevision update) {
+    var client = spy(dynamoDbLocal.client());
+    Answer<Object> updateApprovalThenWrite =
+        invocation -> {
+          approvalRepository.updateApproval(
+              update, storedApproval(update.approval().identifier()).version());
+          return invocation.callRealMethod();
+        };
+    doAnswer(updateApprovalThenWrite).when(client).putItem(any(PutItemRequest.class));
+    doAnswer(updateApprovalThenWrite).when(client).updateItem(any(UpdateItemRequest.class));
+    return client;
+  }
+
+  private Approval storedApproval(UUID approvalIdentifier) {
+    return approvalRepository.findByApprovalIdentifier(approvalIdentifier).orElseThrow();
   }
 
   private UUID saveApprovalWithSource(URI source) {
