@@ -48,7 +48,7 @@ public class IdentifierAuthorizer {
       throws ApiGatewayException {
     if (!identifierPolicy.allowsSource(source)) {
       throw new ForbiddenException(
-          SOURCE_MISMATCH_EXCEPTION_MESSAGE.formatted(source, customerIdentifier));
+          SOURCE_MISMATCH_EXCEPTION_MESSAGE.formatted(source, customerIdentifier.value()));
     }
   }
 

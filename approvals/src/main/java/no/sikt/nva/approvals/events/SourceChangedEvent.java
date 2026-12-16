@@ -38,7 +38,8 @@ public record SourceChangedEvent(
   private static SortableIdentifier createIdentifier(
       String cloudEventIdentifier, Handle handle, Instant timestamp, Agent agent) {
     var seed =
-        IDENTIFIER_SEED.formatted(cloudEventIdentifier, handle.value(), agent.customerIdentifier());
+        IDENTIFIER_SEED.formatted(
+            cloudEventIdentifier, handle.value(), agent.customerIdentifier().value());
     var uuid = UUID.nameUUIDFromBytes(seed.getBytes(UTF_8));
     return SortableIdentifier.create(timestamp, uuid);
   }
