@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.net.URI;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SourceConfigTest {
 
@@ -44,6 +46,24 @@ class SourceConfigTest {
   void shouldNotMatchSourceThatLeavesBasePathThroughDotSegments() {
     assertFalse(
         new SourceConfig(BASE_URI, new NoAuthentication()).matches(SOURCE_LEAVING_BASE_PATH));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "https://source.example.org/trials/%2e%2e/admin",
+        "https://source.example.org/trials/%2E%2E/admin",
+        "https://source.example.org/trials/.%2e/admin",
+        "https://source.example.org/trials/%2e./admin",
+        "https://source.example.org/trials/..%2fadmin",
+        "https://source.example.org/trials/..%5Cadmin",
+        "https://source.example.org/trials/%252e%252e/admin",
+        "https://source.example.org/trials/%c0%ae%c0%ae/admin",
+        "https://source.example.org/trials/．．/admin",
+        "https://source.example.org/trials/..;/admin"
+      })
+  void shouldNotMatchSourceThatLeavesBasePathThroughEncodedSegments(String source) {
+    assertFalse(new SourceConfig(BASE_URI, new NoAuthentication()).matches(URI.create(source)));
   }
 
   @Test

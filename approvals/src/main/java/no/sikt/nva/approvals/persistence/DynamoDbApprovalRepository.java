@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.persistence;
 
 import static no.sikt.nva.approvals.persistence.ApprovalDao.toDatabaseIdentifier;
+import static no.sikt.nva.approvals.persistence.DynamoDbConstants.GSI1;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.GSI2;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.PK0;
 import static no.sikt.nva.approvals.persistence.DynamoDbConstants.SK0;
@@ -132,10 +133,50 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
     updateIdentifiersForApproval(approvalDao, handleDao, revisionDao, operations, expectedRevision);
   }
 
+  /**
+   * Writes the first revision of an approval stored before revisions existed. Reconciles no
+   * identifier items, so the revision must carry the identifiers already stored for the approval.
+   */
+  @Override
+  @Deprecated
+  public void backfillRevision(ApprovalRevision revision) {
+    var approval = revision.approval();
+    var storedApprovalDao =
+        fetchApprovalItem(approval.identifier())
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        APPROVAL_NOT_FOUND_MESSAGE.formatted(approval.identifier())));
+    var originalCreatedDate = storedApprovalDao.createdDate();
+    var approvalDao = ApprovalDao.fromApprovalRevision(revision, originalCreatedDate);
+    var handleDao = HandleDao.fromHandle(approval.handle(), originalCreatedDate);
+    var revisionDao = ApprovalRevisionDao.fromApprovalRevision(revision);
+    updateIdentifiersForApproval(approvalDao, handleDao, revisionDao, List.of(), null);
+  }
+
   @Override
   public Optional<Approval> findByApprovalIdentifier(UUID approvalIdentifier) {
     return fetchApprovalItem(approvalIdentifier)
         .map(approvalDao -> fetchRevision(approvalDao, approvalDao.latestRevision()).approval());
+  }
+
+  @Override
+  @Deprecated
+  public Optional<Approval> findApproval(UUID approvalIdentifier) {
+    var entities = fetchEntitiesByApprovalIdentifier(toDatabaseIdentifier(approvalIdentifier));
+    return entities.isEmpty() ? Optional.empty() : Optional.of(constructApproval(entities));
+  }
+
+  private List<DatabaseEntry> fetchEntitiesByApprovalIdentifier(String databaseIdentifier) {
+    return table
+        .index(GSI1)
+        .query(keyEqualTo(Key.builder().partitionValue(databaseIdentifier).build()))
+        .stream()
+        .map(Page::items)
+        .flatMap(List::stream)
+        .map(EnhancedDocument::toJson)
+        .map(this::toDatabaseEntity)
+        .toList();
   }
 
   @Override

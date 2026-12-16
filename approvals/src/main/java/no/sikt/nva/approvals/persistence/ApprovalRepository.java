@@ -24,7 +24,12 @@ public interface ApprovalRepository {
 
   void updateApproval(ApprovalRevision revision, SortableIdentifier expectedRevision);
 
+  @Deprecated
+  void backfillRevision(ApprovalRevision revision);
+
   Optional<Approval> findByApprovalIdentifier(UUID approvalIdentifier);
+
+  Optional<Approval> findApproval(UUID approvalIdentifier);
 
   Optional<Approval> findByHandle(Handle handle);
 

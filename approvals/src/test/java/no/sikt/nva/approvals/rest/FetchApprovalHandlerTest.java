@@ -4,6 +4,7 @@ import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_NOT_MODIFIED;
 import static java.net.HttpURLConnection.HTTP_OK;
+import static java.net.HttpURLConnection.HTTP_SEE_OTHER;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static nva.commons.apigateway.ApiGatewayHandler.ALLOWED_ORIGIN_ENV;
@@ -52,6 +53,8 @@ class FetchApprovalHandlerTest {
   private static final String API_HOST = "api.unittest.nva.unit.no";
   private static final String COGNITO_AUTHORIZER_URLS_ENV = "COGNITO_AUTHORIZER_URLS";
   private static final String API_HOST_ENV = "API_HOST";
+  private static final String FRONTEND_DOMAIN = "nva.unittest.no";
+  private static final String FRONTEND_DOMAIN_ENV = "NVA_FRONTEND_DOMAIN";
   private FetchApprovalHandler handler;
   private ByteArrayOutputStream output;
   private Environment environment;
@@ -65,6 +68,7 @@ class FetchApprovalHandlerTest {
         .when(environment.readEnv(COGNITO_AUTHORIZER_URLS_ENV))
         .thenReturn("http://localhost:3000");
     lenient().when(environment.readEnv(API_HOST_ENV)).thenReturn(API_HOST);
+    lenient().when(environment.readEnv(FRONTEND_DOMAIN_ENV)).thenReturn(FRONTEND_DOMAIN);
   }
 
   @Test
@@ -86,6 +90,16 @@ class FetchApprovalHandlerTest {
     var request = createRequestWithPathParameter(approvalId);
 
     var response = handleRequest(request);
+
+    assertEquals(HTTP_NOT_FOUND, response.getStatusCode());
+  }
+
+  @Test
+  void shouldReturnNotFoundWhenHtmlIsAcceptedAndApprovalDoesNotExist() {
+    handler = new FetchApprovalHandler(new FakeApprovalService(), environment);
+    var request = createRequestWithAcceptHeader(UUID.randomUUID(), "text/html");
+
+    var response = handleRequestAsString(request);
 
     assertEquals(HTTP_NOT_FOUND, response.getStatusCode());
   }
@@ -136,13 +150,34 @@ class FetchApprovalHandlerTest {
         response.getHeaders().get(HttpHeaders.CONTENT_TYPE), containsString("application/json"));
   }
 
-  @Test
-  void shouldReturnJsonWhenBrowserAcceptHeaderProvided() {
-    var browserAcceptHeader = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "text/html",
+        "application/xhtml+xml"
+      })
+  void shouldRedirectToFrontendLandingPageWhenHtmlIsAccepted(String acceptHeader) {
     var approvalId = UUID.randomUUID();
     var approval = randomApproval(approvalId, randomUri());
     handler = new FetchApprovalHandler(new FakeApprovalService(List.of(approval)), environment);
-    var request = createRequestWithAcceptHeader(approvalId, browserAcceptHeader);
+    var request = createRequestWithAcceptHeader(approvalId, acceptHeader);
+
+    var response = handleRequestAsString(request);
+
+    var landingPage = "https://%s/approval/%s".formatted(FRONTEND_DOMAIN, approvalId);
+    assertEquals(HTTP_SEE_OTHER, response.getStatusCode());
+    assertEquals(landingPage, response.getHeaders().get(HttpHeaders.LOCATION));
+    assertThat(response.getHeaders().get(HttpHeaders.VARY), containsString(HttpHeaders.ACCEPT));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"*/*", "text/html;q=0.5,application/json"})
+  void shouldReturnJsonWhenHtmlIsNotPreferred(String acceptHeader) {
+    var approvalId = UUID.randomUUID();
+    var approval = randomApproval(approvalId, randomUri());
+    handler = new FetchApprovalHandler(new FakeApprovalService(List.of(approval)), environment);
+    var request = createRequestWithAcceptHeader(approvalId, acceptHeader);
 
     var response = handleRequest(request);
 

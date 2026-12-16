@@ -9,7 +9,6 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomRevision;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -92,12 +91,11 @@ class ApprovalRevisionBackfillServiceTest {
   void shouldNotCreateRevisionWhenApprovalDoesNotExist() {
     var approvalIdentifier = randomUUID();
     when(changeRepository.findLatestRevision(approvalIdentifier)).thenReturn(Optional.empty());
-    when(approvalRepository.findByApprovalIdentifier(approvalIdentifier))
-        .thenReturn(Optional.empty());
+    when(approvalRepository.findApproval(approvalIdentifier)).thenReturn(Optional.empty());
 
     backfillService.backfillRevisions(List.of(approvalIdentifier));
 
-    verify(approvalRepository).findByApprovalIdentifier(approvalIdentifier);
+    verify(approvalRepository).findApproval(approvalIdentifier);
     verifyNoMoreInteractions(approvalRepository);
   }
 
@@ -117,8 +115,7 @@ class ApprovalRevisionBackfillServiceTest {
   private Approval approvalWithoutRevision() {
     var approval = randomApproval(randomUri(), randomHandle(), randomCustomerIdentifier());
     when(changeRepository.findLatestRevision(approval.identifier())).thenReturn(Optional.empty());
-    when(approvalRepository.findByApprovalIdentifier(approval.identifier()))
-        .thenReturn(Optional.of(approval));
+    when(approvalRepository.findApproval(approval.identifier())).thenReturn(Optional.of(approval));
     return approval;
   }
 
@@ -134,7 +131,7 @@ class ApprovalRevisionBackfillServiceTest {
 
   private ApprovalRevision capturedRevision() {
     var captor = ArgumentCaptor.forClass(ApprovalRevision.class);
-    verify(approvalRepository).updateApproval(captor.capture(), isNull());
+    verify(approvalRepository).backfillRevision(captor.capture());
     return captor.getValue();
   }
 }

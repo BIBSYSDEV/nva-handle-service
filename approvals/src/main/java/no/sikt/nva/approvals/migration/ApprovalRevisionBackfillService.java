@@ -62,7 +62,7 @@ public class ApprovalRevisionBackfillService {
   private Optional<ApprovalRevision> createMissingRevision(UUID approvalIdentifier) {
     return Optional.of(approvalIdentifier)
         .filter(identifier -> changeRepository.findLatestRevision(identifier).isEmpty())
-        .flatMap(approvalRepository::findByApprovalIdentifier)
+        .flatMap(approvalRepository::findApproval)
         .map(this::createRevision);
   }
 
@@ -80,7 +80,7 @@ public class ApprovalRevisionBackfillService {
             URI.create("approval/context"),
             URI.create("approval/ontology"),
             Instant.now());
-    approvalRepository.updateApproval(revision, null);
+    approvalRepository.backfillRevision(revision);
     LOGGER.info(BACKFILLED_MESSAGE, revision.identifier(), approval.identifier());
     return revision;
   }
