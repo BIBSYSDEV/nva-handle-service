@@ -12,6 +12,7 @@ final class SearchQueryFactory {
 
   private static final String FREE_TEXT_FIELD = "freeText";
   private static final String AUTOMATIC_FUZZINESS = "AUTO";
+  private static final float EXACT_MATCH_BOOST = 1000f;
   private static final String PERSONS_PATH = "persons";
   private static final String PERSONS_ID_FIELD = "persons.id";
   private static final String ORGANIZATIONS_PATH = "organizations";
@@ -24,6 +25,9 @@ final class SearchQueryFactory {
   static ObjectBuilder<BoolQuery> toBoolQuery(
       BoolQuery.Builder bool, String freeText, List<SearchFilter> filters) {
     bool.must(must -> freeTextQuery(must, freeText));
+    if (StringUtils.isNotBlank(freeText)) {
+      bool.should(should -> exactFreeTextQuery(should, freeText));
+    }
     filters.forEach(filter -> bool.filter(clause -> filterQuery(clause, filter)));
     return bool;
   }
@@ -38,6 +42,21 @@ final class SearchQueryFactory {
                     .query(FieldValue.of(freeText))
                     .operator(Operator.And)
                     .fuzziness(AUTOMATIC_FUZZINESS));
+  }
+
+  private static ObjectBuilder<Query> exactFreeTextQuery(Query.Builder builder, String freeText) {
+    return builder.constantScore(
+        constantScore ->
+            constantScore
+                .filter(
+                    filter ->
+                        filter.match(
+                            match ->
+                                match
+                                    .field(FREE_TEXT_FIELD)
+                                    .query(FieldValue.of(freeText))
+                                    .operator(Operator.And)))
+                .boost(EXACT_MATCH_BOOST));
   }
 
   private static ObjectBuilder<Query> filterQuery(Query.Builder builder, SearchFilter filter) {

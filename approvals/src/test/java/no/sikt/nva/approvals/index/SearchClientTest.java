@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import no.sikt.nva.approvals.domain.Handle;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.sikt.nva.approvals.index.IndexDocument.Identifier;
 import no.sikt.nva.approvals.index.IndexDocument.Organization;
@@ -50,6 +51,13 @@ class SearchClientTest {
   private static final char ALTERNATIVE_TYPO = 'y';
   private static final String SHARED_LAST_NAME = "Nordmann";
   private static final String IDENTIFIER_FIELD = "identifier";
+  private static final String HANDLE_HOST = "https://hdl.handle.net";
+  private static final String PATH_SEPARATOR = "/";
+  private static final String HANDLE_PREFIX = "11250.1";
+  private static final String HANDLE_SUFFIX = "39092328";
+  private static final String PRECEDING_HANDLE_SUFFIX = "39092327";
+  private static final String FOLLOWING_HANDLE_SUFFIX = "39092329";
+  private static final int WORDS_IN_LONG_TITLE = 50;
   private static final IndexDocument SEARCHABLE_DOCUMENT = randomIndexDocument();
   private static final IndexDocument SECOND_DOCUMENT = randomIndexDocument();
   private static final OpenSearchContainer<?> CONTAINER =
@@ -428,6 +436,34 @@ class SearchClientTest {
     var hits = searchIn(indexName, exactName);
 
     assertEquals(exact, hits.getFirst());
+  }
+
+  @Test
+  void shouldRankExactHandleAboveNeighbouringHandles() throws IOException {
+    var exact = documentWithHandle(HANDLE_SUFFIX, titleWithManyWords());
+    var indexName =
+        indexWithDocuments(
+            exact,
+            documentWithHandle(PRECEDING_HANDLE_SUFFIX, randomString()),
+            documentWithHandle(FOLLOWING_HANDLE_SUFFIX, randomString()));
+
+    var hits = searchIn(indexName, HANDLE_HOST + PATH_SEPARATOR + exact.handle());
+
+    assertEquals(exact, hits.getFirst());
+  }
+
+  private static IndexDocument documentWithHandle(String suffix, String title) {
+    var handle =
+        new Handle(
+            UriWrapper.fromUri(HANDLE_HOST).addChild(HANDLE_PREFIX).addChild(suffix).getUri());
+    return IndexDocument.create(
+        new IndexFraming(title, Set.of(), Set.of()), randomApproval(handle));
+  }
+
+  private static String titleWithManyWords() {
+    return Stream.generate(() -> randomString())
+        .limit(WORDS_IN_LONG_TITLE)
+        .collect(Collectors.joining(StringUtils.SPACE));
   }
 
   private static String indexWithDocuments(IndexDocument... documents) throws IOException {
