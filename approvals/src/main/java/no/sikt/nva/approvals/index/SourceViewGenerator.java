@@ -87,6 +87,7 @@ public class SourceViewGenerator {
       throws SourceViewGeneratorException {
     return attempt(() -> frame(document, mapping, mapping.viewFrame()))
         .map(framed -> (ObjectNode) JsonUtils.dtoObjectMapper.readTree(framed.toString()))
+        .map(SourceFramer::withSingleTexts)
         .map(SourceViewGenerator::withProjectAtTopLevel)
         .map(SourceViewGenerator::withNestedSponsorsAsList)
         .map(SourceViewGenerator::withStatusesAsList)

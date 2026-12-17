@@ -156,7 +156,7 @@ class SourceViewGeneratorTest {
   }
 
   @Test
-  void shouldCreateViewWithProjectTitleAndResponsibleInstitutionsAsSponsorsOfRekApproval()
+  void shouldCreateViewWithTitleAndPerformingAndResponsibleInstitutionsOnceAsSponsorsOfRekApproval()
       throws SourceViewGeneratorException {
     var rekGenerator =
         new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));

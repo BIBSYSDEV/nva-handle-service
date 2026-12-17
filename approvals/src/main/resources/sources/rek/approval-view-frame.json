@@ -14,9 +14,9 @@
     "norway": { "@id": "rek:projectStatus", "@type": "@vocab", "@nest": "statuses" },
     "ResearchProject": {
       "@id": "rek:ResearchProject",
-      "@context": { "name": null, "title": { "@id": "schema:name", "@language": "nb" } }
+      "@context": { "name": null, "title": { "@id": "schema:name", "@container": "@language" } }
     },
-    "name": { "@id": "schema:name", "@language": "nb" },
+    "name": { "@id": "schema:name", "@container": "@language" },
     "sponsors": "@nest",
     "performingInstitution": { "@container": "@set", "@nest": "sponsors" },
     "responsibleInstitutions": { "@container": "@set", "@nest": "sponsors" }
@@ -29,8 +29,8 @@
   "project": {
     "@type": "ResearchProject",
     "@explicit": true,
-    "title": {},
-    "performingInstitution": { "@embed": "@always", "@explicit": true, "name": {} },
-    "responsibleInstitutions": { "@embed": "@always", "@explicit": true, "name": {} }
+    "schema:name": {},
+    "performingInstitution": { "@embed": "@always", "@explicit": true, "schema:name": {} },
+    "responsibleInstitutions": { "@embed": "@always", "@explicit": true, "schema:name": {} }
   }
 }

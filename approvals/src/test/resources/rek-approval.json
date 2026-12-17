@@ -57,6 +57,11 @@
     "responsibleInstitutions": [
       {
         "type": "Organization",
+        "id": "https://api.test.nva.aws.unit.no/cristin/organization/184.0.0.0",
+        "name": { "nb": "Universitetet i Bergen" }
+      },
+      {
+        "type": "Organization",
         "id": "https://api.test.nva.aws.unit.no/cristin/organization/185.0.0.0",
         "name": { "nb": "Universitetet i Oslo" }
       }
