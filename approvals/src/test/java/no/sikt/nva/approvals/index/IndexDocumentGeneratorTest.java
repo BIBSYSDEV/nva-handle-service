@@ -10,6 +10,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -36,6 +37,12 @@ class IndexDocumentGeneratorTest {
       "https://api.test.nva.aws.unit.no/cristin/organization/185.0.0.0";
   private static final String REK_ORGANIZATION_ID =
       "https://utvikling.rek.insights.no/rest/public/endpoints/nva/organization/185";
+  private static final String REK_APPROVAL_WITH_TITLE_ONLY =
+      """
+      {"@context": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/v1",
+       "type": "RekApproval",
+       "project": {"type": "ResearchProject", "title": {"nb": "Uten personer"}}}\
+      """;
   private static final String KARI_WITH_ALL_NAMES =
       """
       "fullName": "Kari Nordmann",
@@ -268,6 +275,20 @@ class IndexDocumentGeneratorTest {
     var indexDocument = rekGenerator.generate(snapshot, approval);
 
     assertThat(indexDocument.persons(), hasItems(new IndexDocument.Person(null, "Kari Hansen")));
+  }
+
+  @Test
+  void shouldIndexRekApprovalWithoutPersonsAndOrganizations()
+      throws IndexDocumentGeneratorException {
+    var rekGenerator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, REK_APPROVAL_WITH_TITLE_ONLY);
+
+    var indexDocument = rekGenerator.generate(randomSourceSnapshotWithContent(content), approval);
+
+    assertEquals("Uten personer", indexDocument.title());
+    assertThat(indexDocument.persons(), empty());
+    assertThat(indexDocument.organizations(), empty());
   }
 
   private static IndexDocument.Organization organization(String identifier, String name) {

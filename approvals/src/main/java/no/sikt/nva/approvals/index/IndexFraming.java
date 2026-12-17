@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 import no.unit.nva.commons.json.JsonUtils;
@@ -20,6 +21,11 @@ public record IndexFraming(
   private static final String ORGANIZATIONS_FIELD = "organizations";
   private static final String ID_FIELD = "id";
   private static final String NAME_FIELD = "name";
+
+  public IndexFraming {
+    persons = Objects.nonNull(persons) ? persons : Set.of();
+    organizations = Objects.nonNull(organizations) ? organizations : Set.of();
+  }
 
   public static IndexFraming fromJson(String json) {
     return attempt(() -> JsonUtils.dtoObjectMapper.readTree(json))
