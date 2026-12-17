@@ -178,7 +178,7 @@ class IndexDocumentGeneratorTest {
       throws IndexDocumentGeneratorException {
     var rekGenerator =
         new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
-    var content = Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
 
     var indexDocument = rekGenerator.generate(randomSourceSnapshotWithContent(content), approval);
 
@@ -207,7 +207,7 @@ class IndexDocumentGeneratorTest {
             .replace("\"givenName\": \"Ola\"", "\"givenName\": \"Ola Normann\"")
             .replace("\"fullName\": \"Kari Nordmann\",", "\"id\": \"%s\",".formatted(OLA_ID))
             .replace("{ \"nb\": \"Universitetet i Oslo\" }", "{ \"en\": \"University of Oslo\" }");
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = rekGenerator.generate(snapshot, approval);
 
@@ -227,7 +227,7 @@ class IndexDocumentGeneratorTest {
         stringFromResources(Path.of(REK_FILE))
             .replace("{ \"nb\": \"Universitetet i Oslo\" }", "null")
             .replace("\"givenName\": \"Kari\",", "");
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = rekGenerator.generate(snapshot, approval);
 
@@ -241,7 +241,7 @@ class IndexDocumentGeneratorTest {
     var rekGenerator =
         new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
     var body = stringFromResources(Path.of(REK_FILE)).replace(UIO_ID, REK_ORGANIZATION_ID);
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = rekGenerator.generate(snapshot, approval);
 
@@ -258,7 +258,7 @@ class IndexDocumentGeneratorTest {
     var body =
         stringFromResources(Path.of(REK_FILE))
             .replace(KARI_WITH_ALL_NAMES, "\"fullName\": \"Kari Hansen\"");
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = rekGenerator.generate(snapshot, approval);
 
