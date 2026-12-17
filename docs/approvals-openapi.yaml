@@ -1452,7 +1452,7 @@ components:
           description: Last modification time as given by the source, with or without time zone
         statuses:
           type: array
-          description: Trial status per region
+          description: Status of the trial or project per region
           items:
             type: object
             required: [type]
