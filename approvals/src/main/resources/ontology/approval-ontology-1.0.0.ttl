@@ -80,15 +80,15 @@
 :ClinicalTrialView a rdfs:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:label "ClinicalTrialView" ;
-    rdfs:comment "A view of a clinical trial for presenting an approval, derived from a source snapshot. Values are passed through from the source as-is." .
+    rdfs:comment "A view of a clinical trial or research project for presenting an approval, derived from a source snapshot. Values are passed through from the source as-is." .
 
 :Status a rdfs:Class ;
     rdfs:label "Status" ;
-    rdfs:comment "The status of a clinical trial in one region" .
+    rdfs:comment "The status of a clinical trial or research project in one region" .
 
 :Sponsor a rdfs:Class ;
     rdfs:label "Sponsor" ;
-    rdfs:comment "A sponsor of a clinical trial" .
+    rdfs:comment "A sponsor of a clinical trial or research project" .
 
 :TrialSite a rdfs:Class ;
     rdfs:label "TrialSite" ;
@@ -162,7 +162,7 @@
 
 :regionStatus a rdf:Property ;
     rdfs:label "regionStatus" ;
-    rdfs:comment "The status of the clinical trial in a region" ;
+    rdfs:comment "The status of the clinical trial or research project in a region" ;
     rdfs:domain :ClinicalTrialView ;
     rdfs:range :Status .
 

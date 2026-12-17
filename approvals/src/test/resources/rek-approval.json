@@ -1,0 +1,65 @@
+{
+  "@context": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/v1",
+  "type": "RekApproval",
+  "id": "https://utvikling.rek.insights.no/rest/public/endpoints/nva/123456",
+  "conformsTo": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/ontology/1.0.0",
+  "caseNumber": "123456",
+  "approvalStatus": "Approved",
+  "decisionDate": "2026-06-26",
+  "projectStatus": "Active",
+  "dateModified": "2026-06-26T13:18:54+02:00",
+  "committee": {
+    "type": "Organization",
+    "id": "https://utvikling.rek.insights.no/rest/public/endpoints/nva/committee/162",
+    "name": { "nb": "REK vest" }
+  },
+  "project": {
+    "type": "ResearchProject",
+    "title": { "nb": "Test av behandling i et testprosjekt" },
+    "projectManager": {
+      "type": "ProjectManager",
+      "person": {
+        "type": "Person",
+        "id": "https://api.test.nva.aws.unit.no/cristin/person/23297",
+        "givenName": "Ola",
+        "familyName": "Nordmann"
+      },
+      "affiliation": {
+        "type": "Organization",
+        "id": "https://api.test.nva.aws.unit.no/cristin/organization/184.0.0.0",
+        "name": { "nb": "Universitetet i Bergen" }
+      }
+    },
+    "participants": [
+      {
+        "type": "ProjectParticipant",
+        "person": {
+          "type": "Person",
+          "fullName": "Kari Nordmann",
+          "givenName": "Kari",
+          "familyName": "Nordmann"
+        },
+        "affiliation": {
+          "type": "Organization",
+          "id": "https://api.test.nva.aws.unit.no/cristin/organization/186.0.0.0",
+          "name": { "nb": "UiT Norges arktiske universitet" }
+        },
+        "position": "Professor",
+        "academicDegree": "PhD / Doktorgrad",
+        "projectRole": "Prosjektmedarbeider"
+      }
+    ],
+    "performingInstitution": {
+      "type": "Organization",
+      "id": "https://api.test.nva.aws.unit.no/cristin/organization/184.0.0.0",
+      "name": { "nb": "Universitetet i Bergen" }
+    },
+    "responsibleInstitutions": [
+      {
+        "type": "Organization",
+        "id": "https://api.test.nva.aws.unit.no/cristin/organization/185.0.0.0",
+        "name": { "nb": "Universitetet i Oslo" }
+      }
+    ]
+  }
+}
