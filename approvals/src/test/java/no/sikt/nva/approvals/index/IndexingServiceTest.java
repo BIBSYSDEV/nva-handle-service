@@ -129,6 +129,27 @@ class IndexingServiceTest {
   }
 
   @Test
+  void shouldReportApprovalAsFailedWhenNewerSourceViewRejectsTheRemoval() {
+    var snapshot = givenSnapshotWithoutContent();
+    givenRejectedRemoval(snapshot);
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(snapshot.approvalIdentifier()), result.failed());
+  }
+
+  @Test
+  void shouldLogWhenNewerSourceViewRejectsTheRemoval() {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithoutContent();
+    givenRejectedRemoval(snapshot);
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), containsString(SOURCE_VIEW_NOT_REPLACED_TEXT));
+  }
+
+  @Test
   void shouldNotMarkSourceViewRemovedWhenStoredViewCanNotBeRead() {
     var snapshot = givenSnapshotWithoutContent();
     when(sourceViewRepository.find(snapshot.approvalIdentifier()))
@@ -516,6 +537,19 @@ class IndexingServiceTest {
         .save(
             new SourceViewUpdate(
                 snapshot.approvalIdentifier(), snapshot.identifier(), CURRENT_VIEW_VERSION, view));
+  }
+
+  private void givenRejectedRemoval(SourceSnapshot snapshot) {
+    var storedView = storedFromOlderSnapshot(snapshot, CURRENT_VIEW_VERSION);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedView));
+    when(sourceViewRepository.markRemoved(
+            new SourceViewUpdate(
+                snapshot.approvalIdentifier(),
+                snapshot.identifier(),
+                CURRENT_VIEW_VERSION,
+                storedView.view())))
+        .thenReturn(false);
   }
 
   private SourceSnapshot givenSnapshotWithoutContent() {

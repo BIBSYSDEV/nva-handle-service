@@ -118,8 +118,16 @@ public class IndexingService {
                     snapshot.identifier(),
                     stored.viewVersion(),
                     stored.view()))
-        .map(sourceViewRepository::markRemoved)
+        .map(this::markStoredViewRemoved)
         .orElse(true);
+  }
+
+  private boolean markStoredViewRemoved(SourceViewUpdate update) {
+    var removed = sourceViewRepository.markRemoved(update);
+    if (!removed) {
+      LOGGER.warn(SOURCE_VIEW_REJECTED_MESSAGE, update.approvalIdentifier());
+    }
+    return removed;
   }
 
   private static boolean skipFailedRemoval(SourceSnapshot snapshot) {
