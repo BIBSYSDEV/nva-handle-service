@@ -75,13 +75,23 @@ class ViewContextExpansionTest {
       """;
   private static String viewDocument;
   private static String basicViewDocument;
+  private static String removedBasicViewDocument;
+  private static String removedViewDocument;
 
   @BeforeAll
   static void fetchViewsOfClinicalTrialAndUnmappedSource() throws Exception {
     viewDocument =
         viewDocumentOf(
-            stringFromResources(Path.of(CLINICAL_TRIAL_FILE)), CTIS_CLINICAL_TRIAL_MAPPING);
-    basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING);
+            stringFromResources(Path.of(CLINICAL_TRIAL_FILE)),
+            CTIS_CLINICAL_TRIAL_MAPPING,
+            ViewStatus.LIVE);
+    basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING, ViewStatus.LIVE);
+    removedBasicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING, ViewStatus.REMOVED);
+    removedViewDocument =
+        viewDocumentOf(
+            stringFromResources(Path.of(CLINICAL_TRIAL_FILE)),
+            CTIS_CLINICAL_TRIAL_MAPPING,
+            ViewStatus.REMOVED);
   }
 
   @Test
@@ -156,13 +166,32 @@ class ViewContextExpansionTest {
   }
 
   @Test
+  void shouldExpandStatusOfRemovedViewAsViewStatus() throws IOException, JsonLdError {
+    var view = expandWithServedContext(removedViewDocument);
+
+    assertEquals("Removed", viewStatusOf(view));
+  }
+
+  @Test
+  void shouldExpandStatusOfRemovedBasicViewAsViewStatus() throws IOException, JsonLdError {
+    var view = expandWithServedContext(removedBasicViewDocument);
+
+    assertEquals("Removed", viewStatusOf(view));
+  }
+
+  private static String viewStatusOf(JsonObject view) {
+    return firstNode(view, ontology("viewStatus")).getString(VALUE_KEYWORD);
+  }
+
+  @Test
   void shouldDeclareEveryApprovalTermOfTheViewsInTheOntology() throws IOException, JsonLdError {
     var ontology = stringFromResources(Path.of(ONTOLOGY_FILE));
 
     var undeclaredTerms =
         Stream.of(
                 approvalTerms(expandWithServedContext(viewDocument), NOT_UNDER_EVENT),
-                approvalTerms(expandWithServedContext(basicViewDocument), NOT_UNDER_EVENT))
+                approvalTerms(expandWithServedContext(basicViewDocument), NOT_UNDER_EVENT),
+                approvalTerms(expandWithServedContext(removedViewDocument), NOT_UNDER_EVENT))
             .flatMap(Function.identity())
             .map(ViewContextExpansionTest::localName)
             .distinct()
@@ -212,7 +241,8 @@ class ViewContextExpansionTest {
     return iri.substring(APPROVAL_ONTOLOGY_NAMESPACE.length());
   }
 
-  private static String viewDocumentOf(String sourceBody, String mapping) throws Exception {
+  private static String viewDocumentOf(String sourceBody, String mapping, ViewStatus status)
+      throws Exception {
     var snapshot =
         randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, sourceBody));
     var storedView =
@@ -221,7 +251,7 @@ class ViewContextExpansionTest {
             snapshot.identifier(),
             CURRENT_VIEW_VERSION,
             viewGenerator(snapshot, mapping).generate(snapshot, randomCustomerIdentifier()),
-            ViewStatus.LIVE,
+            status,
             SAVED,
             SAVED);
     return withoutContext(fetchView(storedView));
