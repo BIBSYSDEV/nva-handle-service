@@ -17,10 +17,12 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
@@ -31,6 +33,8 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Organization;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.ProjectManager;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.ProjectParticipant;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Sponsor;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Status;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
@@ -50,6 +54,9 @@ class SourceViewGeneratorTest {
   private static final String JSON_LD_MEDIA_TYPE = "application/ld+json";
   private static final String CLINICAL_TRIAL_FILE = "clinical-trial.json";
   private static final String REK_FILE = "rek-approval.json";
+  private static final String OLA_ID = "https://api.test.nva.aws.unit.no/cristin/person/23297";
+  private static final String PARTICIPANT_AFFILIATION_ID =
+      "https://api.test.nva.aws.unit.no/cristin/organization/186.0.0.0";
   private static final String CLINICAL_TRIAL_WITH_NULL_VALUES_FILE =
       "clinical-trial-with-null-values.json";
   private static final OrganizationIdentifier NORD_NORGE_ORGANIZATION =
@@ -205,6 +212,98 @@ class SourceViewGeneratorTest {
 
     assertEquals("Trial", view.title());
     assertThat(view.sponsors(), hasItem(new Sponsor("University of Oslo")));
+  }
+
+  @Test
+  void shouldCreateViewWithProjectManagerAndParticipantsOfRekApproval()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+    var snapshot = randomSourceSnapshotWithContent(content);
+
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
+
+    assertEquals(
+        new ProjectManager(
+            new Person(new PersonIdentifier("23297")),
+            "Ola",
+            "Nordmann",
+            null,
+            new Organization(new OrganizationIdentifier("184.0.0.0")),
+            "Universitetet i Bergen"),
+        view.projectManager());
+    assertEquals(
+        List.of(
+            new ProjectParticipant(
+                null,
+                "Kari",
+                "Nordmann",
+                "Kari Nordmann",
+                new Organization(new OrganizationIdentifier("186.0.0.0")),
+                "UiT Norges arktiske universitet",
+                "Professor",
+                "PhD / Doktorgrad",
+                "Prosjektmedarbeider")),
+        view.participants());
+  }
+
+  @Test
+  void shouldCreateViewWithOneProjectManagerWhenSourceHasSeveral() throws Exception {
+    var source =
+        (ObjectNode) JsonUtils.dtoObjectMapper.readTree(stringFromResources(Path.of(REK_FILE)));
+    var project = (ObjectNode) source.get("project");
+    var firstManager = project.get("projectManager");
+    project
+        .putArray("projectManager")
+        .add(firstManager)
+        .addObject()
+        .putObject("person")
+        .put("familyName", "Hansen");
+
+    var view = rekViewFrom(source.toString());
+
+    assertEquals("Test av behandling i et testprosjekt", view.title());
+    assertEquals("Nordmann", view.projectManager().lastName());
+  }
+
+  @Test
+  void shouldKeepNamesOfProjectMemberWhenPersonIsNotCristinUriAndAffiliationHasNoId()
+      throws SourceViewGeneratorException {
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace(OLA_ID, "https://example.org/person/1")
+            .replace("\"id\": \"%s\",".formatted(PARTICIPANT_AFFILIATION_ID), "");
+
+    var view = rekViewFrom(body);
+
+    assertEquals(
+        new ProjectManager(
+            null,
+            "Ola",
+            "Nordmann",
+            null,
+            new Organization(new OrganizationIdentifier("184.0.0.0")),
+            "Universitetet i Bergen"),
+        view.projectManager());
+    var participant = view.participants().getFirst();
+    assertEquals("UiT Norges arktiske universitet", participant.affiliationName());
+    assertNull(participant.affiliation());
+  }
+
+  @Test
+  void shouldCreateViewWhenTheSamePersonIsNamedDifferentlyAsManagerAndParticipant()
+      throws SourceViewGeneratorException {
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace("\"givenName\": \"Ola\"", "\"givenName\": \"Ola Normann\"")
+            .replace("\"fullName\": \"Kari Nordmann\",", "\"id\": \"%s\",".formatted(OLA_ID));
+
+    var view = rekViewFrom(body);
+
+    assertEquals(view.projectManager().person(), view.participants().getFirst().person());
+    assertEquals("Kari", view.projectManager().firstName());
+    assertEquals("Kari", view.participants().getFirst().firstName());
   }
 
   @Test
@@ -460,6 +559,13 @@ class SourceViewGeneratorTest {
     assertThat(json, not(containsString(EXAMPLE_EMAIL_DOMAIN)));
     assertThat(json, not(containsString(EXAMPLE_PHONE_PREFIX)));
     assertThat(json, not(containsString(EXAMPLE_STREET)));
+  }
+
+  private static ClinicalTrialView rekViewFrom(String body) throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
+    return (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
   }
 
   private ClinicalTrialView generateClinicalTrialView() throws SourceViewGeneratorException {

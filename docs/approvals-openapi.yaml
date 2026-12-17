@@ -1563,7 +1563,9 @@ components:
             name: Helse Bergen HF
     ProjectParticipant:
       type: object
-      description: A person's role in a project. Names are as stated by the source
+      description: >-
+        A person taking part in a project. Names are as stated by the source. When the source names the
+        same person differently in several roles, one of the names is used for all of them
       required: [type]
       properties:
         type:

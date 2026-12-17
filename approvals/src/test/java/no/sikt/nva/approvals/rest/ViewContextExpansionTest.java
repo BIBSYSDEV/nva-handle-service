@@ -55,6 +55,8 @@ class ViewContextExpansionTest {
   private static final String SCHEMA = "https://schema.org/";
   private static final String CTIS_CLINICAL_TRIAL_MAPPING = "ctis-clinical-trial";
   private static final String UNKNOWN_MAPPING = "unknown-mapping";
+  private static final String REK_MAPPING = "rek-approval";
+  private static final String REK_FILE = "rek-approval.json";
   private static final String NVA_PUBLICATION = "https://nva.sikt.no/ontology/publication#";
   private static final String PROV_WAS_DERIVED_FROM = "http://www.w3.org/ns/prov#wasDerivedFrom";
   private static final String PROV_AGENT = "http://www.w3.org/ns/prov#agent";
@@ -77,6 +79,7 @@ class ViewContextExpansionTest {
   private static String basicViewDocument;
   private static String removedBasicViewDocument;
   private static String removedViewDocument;
+  private static String rekViewDocument;
 
   @BeforeAll
   static void fetchViewsOfClinicalTrialAndUnmappedSource() throws Exception {
@@ -92,6 +95,19 @@ class ViewContextExpansionTest {
             stringFromResources(Path.of(CLINICAL_TRIAL_FILE)),
             CTIS_CLINICAL_TRIAL_MAPPING,
             ViewStatus.REMOVED);
+    rekViewDocument =
+        viewDocumentOf(stringFromResources(Path.of(REK_FILE)), REK_MAPPING, ViewStatus.LIVE);
+  }
+
+  @Test
+  void shouldLinkProjectManagerToPersonAndAffiliation() throws IOException, JsonLdError {
+    var projectManager =
+        firstNode(expandWithServedContext(rekViewDocument), ontology("projectManager"));
+    var person = firstNode(projectManager, PROV_AGENT);
+    var affiliation = firstNode(projectManager, ontology("affiliation"));
+
+    assertEquals(nva("Person"), person.getJsonArray(TYPE_KEYWORD).getString(0));
+    assertEquals(nva("Organization"), affiliation.getJsonArray(TYPE_KEYWORD).getString(0));
   }
 
   @Test
@@ -191,6 +207,7 @@ class ViewContextExpansionTest {
     var undeclaredTerms =
         Stream.of(
                 approvalTerms(expandWithServedContext(viewDocument), NOT_UNDER_EVENT),
+                approvalTerms(expandWithServedContext(rekViewDocument), NOT_UNDER_EVENT),
                 approvalTerms(expandWithServedContext(basicViewDocument), NOT_UNDER_EVENT),
                 approvalTerms(expandWithServedContext(removedViewDocument), NOT_UNDER_EVENT))
             .flatMap(Function.identity())
