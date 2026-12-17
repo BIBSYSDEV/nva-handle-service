@@ -29,6 +29,7 @@ import no.sikt.nva.approvals.index.IndexDocument.Person;
 import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
 import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import nva.commons.core.StringUtils;
+import nva.commons.core.paths.UriWrapper;
 import org.apache.hc.core5.http.HttpHost;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
