@@ -162,7 +162,7 @@ class SourceViewGeneratorTest {
       throws SourceViewGeneratorException {
     var rekGenerator =
         new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
-    var content = Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
     var snapshot = randomSourceSnapshotWithContent(content);
 
     var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
@@ -182,7 +182,7 @@ class SourceViewGeneratorTest {
     var body =
         stringFromResources(Path.of(REK_FILE))
             .replace("{ \"nb\": \"Universitetet i Oslo\" }", "null");
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
 
@@ -199,7 +199,7 @@ class SourceViewGeneratorTest {
             .replace(
                 "{ \"nb\": \"Test av behandling i et testprosjekt\" }", "{ \"en\": \"Trial\" }")
             .replace("{ \"nb\": \"Universitetet i Oslo\" }", "\"University of Oslo\"");
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
 
