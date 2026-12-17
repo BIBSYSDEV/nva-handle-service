@@ -1,0 +1,21 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@vocab": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/ontology#",
+    "rek": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/ontology#",
+    "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "id": "@id",
+    "type": "@type",
+    "ClinicalTrialView": "rek:RekApproval",
+    "identifier": { "@id": "rek:caseNumber", "@type": "xsd:string" },
+    "modified": { "@id": "schema:dateModified", "@type": "xsd:dateTime" },
+    "statuses": "@nest",
+    "norway": { "@id": "rek:projectStatus", "@type": "@vocab", "@nest": "statuses" }
+  },
+  "@type": "ClinicalTrialView",
+  "@explicit": true,
+  "identifier": {},
+  "modified": {},
+  "norway": {}
+}

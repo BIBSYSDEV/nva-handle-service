@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceMappings.CTIS_CLINICAL_TRIAL;
+import static no.sikt.nva.approvals.index.SourceMappings.REK_APPROVAL;
 import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
@@ -45,6 +46,7 @@ class SourceViewGeneratorTest {
 
   private static final String JSON_LD_MEDIA_TYPE = "application/ld+json";
   private static final String CLINICAL_TRIAL_FILE = "clinical-trial.json";
+  private static final String REK_FILE = "rek-approval.json";
   private static final String CLINICAL_TRIAL_WITH_NULL_VALUES_FILE =
       "clinical-trial-with-null-values.json";
   private static final OrganizationIdentifier NORD_NORGE_ORGANIZATION =
@@ -134,6 +136,23 @@ class SourceViewGeneratorTest {
 
   private final SourceViewGenerator generator =
       new SourceViewGenerator((customer, source) -> SourceMappings.named(CTIS_CLINICAL_TRIAL));
+
+  @Test
+  void shouldCreateViewWithIdentifierModifiedAndStatusOfRekApproval()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var content = Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+    var snapshot = randomSourceSnapshotWithContent(content);
+
+    var view =
+        assertInstanceOf(
+            ClinicalTrialView.class, rekGenerator.generate(snapshot, randomCustomerIdentifier()));
+
+    assertEquals("123456", view.identifier());
+    assertEquals("2026-06-26T13:18:54+02:00", view.modified());
+    assertEquals(List.of(new Status("norway", "Active")), view.statuses());
+  }
 
   @Test
   void shouldCreateClinicalTrialViewWithTitle() throws SourceViewGeneratorException {

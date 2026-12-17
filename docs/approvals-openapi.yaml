@@ -1417,7 +1417,7 @@ components:
         title: A study of diabetes
     ClinicalTrialView:
       type: object
-      description: Landing page view of a clinical trial from CTIS
+      description: Landing page view of a clinical trial or research project, as given by the source
       required:
         - type
         - id
@@ -1444,12 +1444,12 @@ components:
           description: Present when the source no longer holds the document the view was built from
         identifier:
           type: string
-          description: The EU CT number of the trial
+          description: Identifier at the source, e.g. the EU CT number of a trial or the case number at REK
         title:
           type: string
         modified:
           type: string
-          description: Last modification time at the source, without time zone
+          description: Last modification time as given by the source, with or without time zone
         statuses:
           type: array
           description: Trial status per region
