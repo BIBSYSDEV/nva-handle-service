@@ -30,6 +30,10 @@ public class SourceViewGenerator {
   private static final String EMPTY_CONTENT_MESSAGE = "Snapshot content is empty";
   private static final String FRAMING_FAILED_MESSAGE =
       "Could not create source view for approval %s";
+  private static final String PROJECT_FIELD = "project";
+  private static final String TYPE_FIELD = "type";
+  private static final String SPONSORS_FIELD = "sponsors";
+  private static final String NAME_FIELD = "name";
   private static final String STATUSES_FIELD = "statuses";
   private static final String REGION_FIELD = "region";
   private static final String STATUS_FIELD = "status";
@@ -83,6 +87,8 @@ public class SourceViewGenerator {
       throws SourceViewGeneratorException {
     return attempt(() -> frame(document, mapping, mapping.viewFrame()))
         .map(framed -> (ObjectNode) JsonUtils.dtoObjectMapper.readTree(framed.toString()))
+        .map(SourceViewGenerator::withProjectAtTopLevel)
+        .map(SourceViewGenerator::withNestedSponsorsAsList)
         .map(SourceViewGenerator::withStatusesAsList)
         .map(SourceViewGenerator::withAgentIdentifiers)
         .map(view -> JsonUtils.dtoObjectMapper.treeToValue(view, SourceView.class))
@@ -91,6 +97,25 @@ public class SourceViewGenerator {
                 new SourceViewGeneratorException(
                     FRAMING_FAILED_MESSAGE.formatted(snapshot.approvalIdentifier()),
                     failure.getException()));
+  }
+
+  private static ObjectNode withProjectAtTopLevel(ObjectNode view) {
+    if (view.remove(PROJECT_FIELD) instanceof ObjectNode project) {
+      project.remove(TYPE_FIELD);
+      view.setAll(project);
+    }
+    return view;
+  }
+
+  private static ObjectNode withNestedSponsorsAsList(ObjectNode view) {
+    if (view.path(SPONSORS_FIELD) instanceof ObjectNode nestedSponsors) {
+      var sponsors = JsonUtils.dtoObjectMapper.createArrayNode();
+      nestedSponsors.findValues(NAME_FIELD).stream()
+          .distinct()
+          .forEach(name -> sponsors.addObject().set(NAME_FIELD, name));
+      view.set(SPONSORS_FIELD, sponsors);
+    }
+    return view;
   }
 
   private static ObjectNode withStatusesAsList(ObjectNode view) {

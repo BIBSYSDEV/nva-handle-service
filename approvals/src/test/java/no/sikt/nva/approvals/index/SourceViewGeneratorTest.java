@@ -29,6 +29,7 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Organization;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.Sponsor;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Status;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
 import no.sikt.nva.approvals.domain.FetchedContent;
@@ -152,6 +153,23 @@ class SourceViewGeneratorTest {
     assertEquals("123456", view.identifier());
     assertEquals("2026-06-26T13:18:54+02:00", view.modified());
     assertEquals(List.of(new Status("norway", "Active")), view.statuses());
+  }
+
+  @Test
+  void shouldCreateViewWithProjectTitleAndResponsibleInstitutionsAsSponsorsOfRekApproval()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var content = Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+    var snapshot = randomSourceSnapshotWithContent(content);
+
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, UUID.randomUUID());
+
+    assertEquals("Test av behandling i et testprosjekt", view.title());
+    assertThat(
+        view.sponsors(),
+        containsInAnyOrder(
+            new Sponsor("Universitetet i Bergen"), new Sponsor("Universitetet i Oslo")));
   }
 
   @Test
