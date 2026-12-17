@@ -10,6 +10,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -170,6 +171,24 @@ class SourceViewGeneratorTest {
         view.sponsors(),
         containsInAnyOrder(
             new Sponsor("Universitetet i Bergen"), new Sponsor("Universitetet i Oslo")));
+  }
+
+  @Test
+  void shouldCreateViewWithTitleAndSponsorOfRekApprovalWhenNotNamedInBokmal()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace(
+                "{ \"nb\": \"Test av behandling i et testprosjekt\" }", "{ \"en\": \"Trial\" }")
+            .replace("{ \"nb\": \"Universitetet i Oslo\" }", "\"University of Oslo\"");
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
+
+    assertEquals("Trial", view.title());
+    assertThat(view.sponsors(), hasItem(new Sponsor("University of Oslo")));
   }
 
   @Test
