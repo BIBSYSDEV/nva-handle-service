@@ -114,14 +114,14 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
 
   private ObjectNode withAgentIds(ObjectNode view) {
     view.path(TRIAL_SITES_FIELD).forEach(this::identifyAgentsOfTrialSite);
-    identifyAgentsOfProjectRole(view.path(PROJECT_MANAGER_FIELD));
-    view.path(PARTICIPANTS_FIELD).forEach(this::identifyAgentsOfProjectRole);
+    identifyAgentsOfProjectMember(view.path(PROJECT_MANAGER_FIELD));
+    view.path(PARTICIPANTS_FIELD).forEach(this::identifyAgentsOfProjectMember);
     return view;
   }
 
-  private void identifyAgentsOfProjectRole(JsonNode projectRole) {
-    replaceIdentifierWithId(projectRole.path(PERSON_FIELD), PersonIdentifier::fromValue);
-    replaceIdentifierWithId(projectRole.path(AFFILIATION_FIELD), OrganizationIdentifier::fromValue);
+  private void identifyAgentsOfProjectMember(JsonNode member) {
+    replaceIdentifierWithId(member.path(PERSON_FIELD), PersonIdentifier::fromValue);
+    replaceIdentifierWithId(member.path(AFFILIATION_FIELD), OrganizationIdentifier::fromValue);
   }
 
   private void identifyAgentsOfTrialSite(JsonNode trialSite) {

@@ -123,11 +123,11 @@ class FetchApprovalViewHandlerTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/projectManager", "/participants/0"})
-  void shouldIdentifyPersonAndAffiliationOfProjectRoleWithUrisOfThisEnvironment(String projectRole)
+  void shouldIdentifyPersonAndAffiliationOfProjectMemberWithUrisOfThisEnvironment(String member)
       throws IOException {
     var storedView = givenStoredView();
 
-    var role = bodyOf(send(request(storedView.approvalIdentifier(), Map.of()))).at(projectRole);
+    var role = bodyOf(send(request(storedView.approvalIdentifier(), Map.of()))).at(member);
 
     assertEquals(
         "https://%s/cristin/person/%s".formatted(API_HOST, PERSON.value()),

@@ -1537,7 +1537,7 @@ components:
                     type: string
         projectManager:
           allOf:
-            - $ref: "#/components/schemas/ProjectRole"
+            - $ref: "#/components/schemas/ProjectMember"
             - type: object
               properties:
                 type:
@@ -1549,7 +1549,7 @@ components:
           description: The participants of the project
           items:
             allOf:
-              - $ref: "#/components/schemas/ProjectRole"
+              - $ref: "#/components/schemas/ProjectMember"
               - type: object
                 properties:
                   type:
@@ -1583,7 +1583,7 @@ components:
         sponsors:
           - type: Sponsor
             name: Helse Bergen HF
-    ProjectRole:
+    ProjectMember:
       type: object
       description: A person's role in a project. Names are as stated by the source
       required: [type]
