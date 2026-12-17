@@ -69,7 +69,7 @@ public record ClinicalTrialView(
   public record Investigator(
       Person person, String title, String firstName, String lastName, String department) {}
 
-  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY)
+  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = ProjectParticipant.class)
   @JsonSubTypes({@Type(ProjectManager.class), @Type(ProjectParticipant.class)})
   public sealed interface Participant permits ProjectManager, ProjectParticipant {}
 
