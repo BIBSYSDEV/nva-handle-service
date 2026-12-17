@@ -142,9 +142,11 @@ class SearchClientTest {
 
   @Test
   void shouldReturnIdentifierWhenDeletingDocumentThatIsNotIndexed() {
+    var client = searchClient(randomIndexName());
+    client.createIndex();
     var identifier = UUID.randomUUID();
 
-    assertEquals(Set.of(identifier), searchClient.delete(Set.of(identifier)));
+    assertEquals(Set.of(identifier), client.delete(Set.of(identifier)));
   }
 
   @Test

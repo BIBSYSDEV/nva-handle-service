@@ -160,12 +160,13 @@ public class IndexingService {
     return approvalIdentifiers.isEmpty()
         ? Set.of()
         : attempt(() -> searchClient.delete(approvalIdentifiers))
-            .orElse(failure -> skipFailedUnlisting(approvalIdentifiers));
+            .orElse(failure -> skipFailedUnlisting(approvalIdentifiers, failure.getException()));
   }
 
-  private static Set<UUID> skipFailedUnlisting(Set<UUID> approvalIdentifiers) {
+  private static Set<UUID> skipFailedUnlisting(Set<UUID> approvalIdentifiers, Exception exception) {
     approvalIdentifiers.forEach(
-        approvalIdentifier -> LOGGER.warn(UNLISTING_FAILED_MESSAGE, approvalIdentifier));
+        approvalIdentifier ->
+            LOGGER.error(UNLISTING_FAILED_MESSAGE, approvalIdentifier, exception));
     return Set.of();
   }
 
