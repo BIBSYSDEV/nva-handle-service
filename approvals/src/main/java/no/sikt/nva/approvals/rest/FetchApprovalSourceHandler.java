@@ -17,6 +17,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import no.sikt.nva.approvals.domain.ChangeService;
 import no.sikt.nva.approvals.domain.ChangeServiceImpl;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.utils.EntityTag;
 import no.unit.nva.identifiers.SortableIdentifier;
@@ -31,6 +32,7 @@ import org.apache.hc.core5.http.HttpHeaders;
 
 public class FetchApprovalSourceHandler extends ApiGatewayHandler<Void, String> {
 
+  private static final String UNKNOWN_MEDIA_TYPE = "application/octet-stream";
   private static final String SOURCE_NOT_FOUND_MESSAGE =
       "No source document is recorded for the approval";
   private static final String CHANGE_SOURCE_NOT_FOUND_MESSAGE =
@@ -68,7 +70,7 @@ public class FetchApprovalSourceHandler extends ApiGatewayHandler<Void, String> 
     addAdditionalHeaders(() -> representationHeaders(snapshot, entityTag));
     return EntityTag.isMatchedByIfNoneMatch(requestInfo, entityTag)
         ? NOT_MODIFIED_BODY
-        : snapshot.content().body();
+        : snapshot.fetchedContent().map(FetchedContent::body).orElse(null);
   }
 
   @Override
@@ -105,11 +107,14 @@ public class FetchApprovalSourceHandler extends ApiGatewayHandler<Void, String> 
       throws ApiGatewayException {
     return attempt(lookup::get)
         .orElseThrow(failure -> toApiGatewayException(failure.getException()))
+        .filter(snapshot -> snapshot.fetchedContent().map(FetchedContent::body).isPresent())
         .orElseThrow(() -> new NotFoundException(notFoundMessage));
   }
 
   private static Map<String, String> representationHeaders(
       SourceSnapshot snapshot, String entityTag) {
-    return Map.of(HttpHeaders.CONTENT_TYPE, snapshot.content().type(), HttpHeaders.ETAG, entityTag);
+    var contentType =
+        snapshot.fetchedContent().map(FetchedContent::type).orElse(UNKNOWN_MEDIA_TYPE);
+    return Map.of(HttpHeaders.CONTENT_TYPE, contentType, HttpHeaders.ETAG, entityTag);
   }
 }

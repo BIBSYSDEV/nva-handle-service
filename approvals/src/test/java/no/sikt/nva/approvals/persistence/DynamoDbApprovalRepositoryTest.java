@@ -15,6 +15,7 @@ import static no.sikt.nva.approvals.persistence.DynamoDbLocal.dynamoDBLocal;
 import static no.sikt.nva.approvals.utils.TestUtils.randomAgent;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomContent;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifierPolicy;
@@ -24,6 +25,7 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomRevisionChange;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceChange;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceConfig;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
+import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static no.sikt.nva.approvals.utils.TestUtils.randomTimestamp;
 import static no.sikt.nva.approvals.validation.RequestConstraints.MAX_IDENTIFIER_NAME_LENGTH;
 import static no.sikt.nva.approvals.validation.RequestConstraints.MAX_IDENTIFIER_VALUE_BYTES;
@@ -60,10 +62,12 @@ import no.sikt.nva.approvals.domain.Handle;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NamedIdentifier;
 import no.sikt.nva.approvals.domain.NoAuthentication;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceConfig;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.events.SourceChangedEvent;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import nva.commons.core.Environment;
 import nva.commons.core.ioutils.IoUtils;
@@ -581,7 +585,7 @@ class DynamoDbApprovalRepositoryTest {
 
   @Test
   void shouldPersistAndFindIdentifierPolicy() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var identifierPolicy = randomIdentifierPolicy();
     approvalRepository.saveIdentifierPolicy(customerIdentifier, identifierPolicy);
 
@@ -592,7 +596,7 @@ class DynamoDbApprovalRepositoryTest {
 
   @Test
   void shouldPersistAndFindIdentifierPolicyWithSourceConfigs() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var sourceConfigs =
         List.of(
             randomSourceConfig(),
@@ -609,12 +613,12 @@ class DynamoDbApprovalRepositoryTest {
 
   @Test
   void shouldReturnEmptyOptionalWhenIdentifierPolicyNotFound() {
-    assertTrue(approvalRepository.findIdentifierPolicy(randomUUID()).isEmpty());
+    assertTrue(approvalRepository.findIdentifierPolicy(randomCustomerIdentifier()).isEmpty());
   }
 
   @Test
   void shouldOverwriteExistingIdentifierPolicy() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     approvalRepository.saveIdentifierPolicy(customerIdentifier, new IdentifierPolicy(Set.of(DMP)));
     var updatedPolicy = new IdentifierPolicy(Set.of(DMP, CTIS));
 
@@ -626,7 +630,7 @@ class DynamoDbApprovalRepositoryTest {
 
   @Test
   void shouldPersistAndFindIdentifierPolicyWithoutAllowedIdentifierNames() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     approvalRepository.saveIdentifierPolicy(customerIdentifier, IdentifierPolicy.DENY_ALL);
 
     assertEquals(
@@ -636,17 +640,17 @@ class DynamoDbApprovalRepositoryTest {
 
   @Test
   void shouldStoreIdentifierPolicyUnderCustomerPartitionKey() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     approvalRepository.saveIdentifierPolicy(customerIdentifier, randomIdentifierPolicy());
     var item = scanSingleItem();
 
-    assertEquals(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier), item.get(PK0).s());
+    assertEquals(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier.value()), item.get(PK0).s());
     assertEquals(IDENTIFIER_POLICY_TYPE, item.get(SK0).s());
   }
 
   @Test
   void shouldTreatSeededIdentifierPolicyWithoutAllowedIdentifierNamesAsDenyAll() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     insertIdentifierPolicyWithoutAllowedIdentifierNames(customerIdentifier);
 
     assertEquals(
@@ -658,7 +662,7 @@ class DynamoDbApprovalRepositoryTest {
   void shouldDeserializeIdentifierPolicyAsDatabaseEntry() {
     var json =
         IdentifierPolicyDao.fromIdentifierPolicy(
-                randomUUID(), randomIdentifierPolicy(), randomTimestamp())
+                randomCustomerIdentifier(), randomIdentifierPolicy(), randomTimestamp())
             .toJsonString();
 
     var databaseEntry =
@@ -669,7 +673,7 @@ class DynamoDbApprovalRepositoryTest {
 
   @Test
   void shouldNotIndexIdentifierPolicyInSecondaryIndexes() {
-    approvalRepository.saveIdentifierPolicy(randomUUID(), randomIdentifierPolicy());
+    approvalRepository.saveIdentifierPolicy(randomCustomerIdentifier(), randomIdentifierPolicy());
     var item = scanSingleItem();
 
     assertFalse(item.containsKey(PK1));
@@ -742,14 +746,14 @@ class DynamoDbApprovalRepositoryTest {
 
   @Test
   void shouldPersistCreatedDateOnIdentifierPolicy() {
-    approvalRepository.saveIdentifierPolicy(randomUUID(), randomIdentifierPolicy());
+    approvalRepository.saveIdentifierPolicy(randomCustomerIdentifier(), randomIdentifierPolicy());
 
     assertTrue(scanSingleItem().containsKey(CREATED_DATE_FIELD));
   }
 
   @Test
   void shouldKeepOriginalCreatedDateWhenOverwritingIdentifierPolicy() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     approvalRepository.saveIdentifierPolicy(customerIdentifier, randomIdentifierPolicy());
     var originalCreatedDate = scanSingleItem().get(CREATED_DATE_FIELD);
 
@@ -942,7 +946,7 @@ class DynamoDbApprovalRepositoryTest {
   @Test
   void shouldReadRevisionStoredWithSchemaVersionOne() {
     var approvalIdentifier = randomUUID();
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     insertRevisionItem(
         approvalIdentifier, customerIdentifier, SCHEMA_VERSION_ONE, schemaVersionOneBody());
 
@@ -964,8 +968,9 @@ class DynamoDbApprovalRepositoryTest {
   @Test
   void shouldFailWhenRevisionHasUnsupportedSchemaVersion() {
     var approvalIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     insertRevisionItem(
-        approvalIdentifier, randomUUID(), UNSUPPORTED_SCHEMA_VERSION, schemaVersionOneBody());
+        approvalIdentifier, customerIdentifier, UNSUPPORTED_SCHEMA_VERSION, schemaVersionOneBody());
 
     assertThrows(IllegalStateException.class, () -> revisions(approvalIdentifier));
   }
@@ -1045,7 +1050,10 @@ class DynamoDbApprovalRepositoryTest {
   }
 
   private void insertRevisionItem(
-      UUID approvalIdentifier, UUID customerIdentifier, String schemaVersion, String body) {
+      UUID approvalIdentifier,
+      CustomerIdentifier customerIdentifier,
+      String schemaVersion,
+      String body) {
     var item = new HashMap<String, AttributeValue>();
     item.put(
         PK0,
@@ -1058,7 +1066,7 @@ class DynamoDbApprovalRepositoryTest {
         AttributeValue.builder().s(approvalIdentifier.toString()).build());
     item.put(
         CUSTOMER_IDENTIFIER_FIELD,
-        AttributeValue.builder().s(customerIdentifier.toString()).build());
+        AttributeValue.builder().s(customerIdentifier.value().toString()).build());
     item.put(CREATED_DATE_FIELD, AttributeValue.builder().s(V1_CREATED_DATE).build());
     item.put(ACTIVITY_FIELD, AttributeValue.builder().s(V1_ACTIVITY).build());
     item.put(SCHEMA_VERSION_FIELD, AttributeValue.builder().n(schemaVersion).build());
@@ -1088,16 +1096,19 @@ class DynamoDbApprovalRepositoryTest {
         .orElseThrow();
   }
 
-  private void insertIdentifierPolicyWithoutAllowedIdentifierNames(UUID customerIdentifier) {
+  private void insertIdentifierPolicyWithoutAllowedIdentifierNames(
+      CustomerIdentifier customerIdentifier) {
     var item = new HashMap<String, AttributeValue>();
     item.put(
         PK0,
-        AttributeValue.builder().s(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier)).build());
+        AttributeValue.builder()
+            .s(CUSTOMER_PARTITION_KEY.formatted(customerIdentifier.value()))
+            .build());
     item.put(SK0, AttributeValue.builder().s(IDENTIFIER_POLICY_TYPE).build());
     item.put(TYPE_FIELD, AttributeValue.builder().s(IDENTIFIER_POLICY_TYPE).build());
     item.put(
         CUSTOMER_IDENTIFIER_FIELD,
-        AttributeValue.builder().s(customerIdentifier.toString()).build());
+        AttributeValue.builder().s(customerIdentifier.value().toString()).build());
 
     dynamoDbLocal.client().putItem(PutItemRequest.builder().tableName(TABLE).item(item).build());
   }
@@ -1298,6 +1309,16 @@ class DynamoDbApprovalRepositoryTest {
     var approval = approvalRepository.findByApprovalIdentifier(snapshot.approvalIdentifier());
 
     assertThat(approval.isEmpty(), equalTo(true));
+  }
+
+  @Test
+  void shouldPersistSnapshotOfSourceThatIsNotFound() {
+    var snapshot = randomSourceSnapshotWithContent(new NotFoundContent());
+    approvalRepository.save(snapshot);
+
+    var persisted = storedSnapshot(snapshot);
+
+    assertThat(persisted.toChange().content(), equalTo(new NotFoundContent()));
   }
 
   @Test

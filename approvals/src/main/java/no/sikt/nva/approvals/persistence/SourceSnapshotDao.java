@@ -19,10 +19,13 @@ import no.sikt.nva.approvals.domain.Agent;
 import no.sikt.nva.approvals.domain.ApprovalActivity;
 import no.sikt.nva.approvals.domain.ApprovalRevisionTrigger;
 import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.Trigger;
 import no.unit.nva.commons.json.JsonSerializable;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 
@@ -31,7 +34,7 @@ import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 public record SourceSnapshotDao(
     SortableIdentifier identifier,
     UUID approvalIdentifier,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     String clientIdentifier,
     Activity activity,
     SortableIdentifier eventIdentifier,
@@ -40,6 +43,7 @@ public record SourceSnapshotDao(
     String contentType,
     String body,
     String contentHash,
+    ContentStatus contentStatus,
     Instant createdDate)
     implements JsonSerializable, ChangeDao {
 
@@ -47,6 +51,7 @@ public record SourceSnapshotDao(
 
   public static SourceSnapshotDao fromSourceSnapshot(SourceSnapshot snapshot) {
     var agent = snapshot.agent();
+    var content = snapshot.fetchedContent();
     return new SourceSnapshotDao(
         snapshot.identifier(),
         snapshot.approvalIdentifier(),
@@ -56,10 +61,24 @@ public record SourceSnapshotDao(
         snapshot.activity().identifier(),
         cloudEventIdentifierOf(snapshot.activity()),
         snapshot.source(),
-        snapshot.content().type(),
-        snapshot.content().body(),
-        snapshot.content().hash(),
+        content.map(FetchedContent::type).orElse(null),
+        content.map(FetchedContent::body).orElse(null),
+        content.map(FetchedContent::hash).orElse(null),
+        contentStatus(snapshot.content()),
         snapshot.createdDate());
+  }
+
+  private static ContentStatus contentStatus(Content content) {
+    return switch (content) {
+      case FetchedContent _ -> ContentStatus.FETCHED;
+      case NotFoundContent _ -> ContentStatus.NOT_FOUND;
+    };
+  }
+
+  private Content content() {
+    return ContentStatus.NOT_FOUND == contentStatus
+        ? new NotFoundContent()
+        : new FetchedContent(contentType, body, contentHash);
   }
 
   @Override
@@ -70,7 +89,7 @@ public record SourceSnapshotDao(
         new Agent(customerIdentifier, clientIdentifier),
         toTrigger(),
         source,
-        new Content(contentType, body, contentHash),
+        content(),
         createdDate);
   }
 
@@ -100,6 +119,34 @@ public record SourceSnapshotDao(
   @Override
   public String getDatabaseIdentifier() {
     return SNAPSHOT_KEY.formatted(identifier);
+  }
+
+  /** Snapshots stored before the source could be absent have no status and hold fetched content. */
+  public enum ContentStatus {
+    FETCHED("Fetched"),
+    NOT_FOUND("NotFound");
+
+    private static final String UNKNOWN_STATUS_MESSAGE =
+        "Unknown content status, expected Fetched or NotFound";
+
+    private final String value;
+
+    ContentStatus(String value) {
+      this.value = value;
+    }
+
+    @JsonCreator
+    public static ContentStatus fromValue(String value) {
+      return Arrays.stream(values())
+          .filter(contentStatus -> contentStatus.value.equals(value))
+          .findFirst()
+          .orElseThrow(() -> new IllegalArgumentException(UNKNOWN_STATUS_MESSAGE));
+    }
+
+    @JsonValue
+    public String getValue() {
+      return value;
+    }
   }
 
   public enum Activity {

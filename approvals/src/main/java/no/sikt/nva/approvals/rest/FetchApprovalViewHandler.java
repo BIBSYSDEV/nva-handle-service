@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.function.Function;
 import no.sikt.nva.approvals.domain.SourceViewService;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.sikt.nva.approvals.utils.EntityTag;
 import no.unit.nva.commons.json.JsonUtils;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -44,6 +45,7 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
   private static final String INVESTIGATOR_FIELD = "investigator";
   private static final String PERSON_FIELD = "person";
   private static final String IDENTIFIER_FIELD = "identifier";
+  private static final String STATUS_FIELD = "status";
 
   private final SourceViewService sourceViewService;
   private final String apiHost;
@@ -96,6 +98,9 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
     response.put(ID_FIELD, viewId(apiHost, storedView.approvalIdentifier()).toString());
     response.put(WAS_DERIVED_FROM_FIELD, derivedFrom(storedView));
     response.setAll(withAgentIds(view));
+    if (ViewStatus.REMOVED == storedView.status()) {
+      response.put(STATUS_FIELD, storedView.status().getValue());
+    }
     return response;
   }
 

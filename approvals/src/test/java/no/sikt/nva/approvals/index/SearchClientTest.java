@@ -3,9 +3,13 @@ package no.sikt.nva.approvals.index;
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
+import static no.sikt.nva.approvals.utils.TestUtils.randomOrganizationIdentifier;
+import static no.sikt.nva.approvals.utils.TestUtils.randomPersonIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
+import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,7 +29,6 @@ import no.sikt.nva.approvals.index.IndexDocument.Person;
 import no.sikt.nva.approvals.index.IndexFraming.SourceOrganization;
 import no.sikt.nva.approvals.index.IndexFraming.SourcePerson;
 import nva.commons.core.StringUtils;
-import nva.commons.core.paths.UriWrapper;
 import org.apache.hc.core5.http.HttpHost;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -125,6 +128,42 @@ class SearchClientTest {
     assertEquals(
         List.of(INDEX_NAME, INDEX_NAME),
         request.operations().stream().map(operation -> operation.index().index()).toList());
+  }
+
+  @Test
+  void shouldDeleteIndexedDocument() throws IOException {
+    var document = randomIndexDocument();
+    searchClient.index(List.of(document));
+
+    searchClient.delete(Set.of(document.identifier()));
+
+    assertNull(getIndexedDocument(document.identifier()));
+  }
+
+  @Test
+  void shouldReturnIdentifiersOfDeletedDocuments() {
+    var document = randomIndexDocument();
+    searchClient.index(List.of(document));
+
+    assertEquals(Set.of(document.identifier()), searchClient.delete(Set.of(document.identifier())));
+  }
+
+  @Test
+  void shouldReturnIdentifierWhenDeletingDocumentThatIsNotIndexed() {
+    var client = searchClient(randomIndexName());
+    client.createIndex();
+    var identifier = UUID.randomUUID();
+
+    assertEquals(Set.of(identifier), client.delete(Set.of(identifier)));
+  }
+
+  @Test
+  void shouldThrowSearchClientExceptionWhenDeletingDocumentsFails() throws IOException {
+    try (var unreachableTransport = transport(UNREACHABLE_HOST)) {
+      var client = new SearchClient(new OpenSearchClient(unreachableTransport), INDEX_NAME);
+
+      assertThrows(SearchClientException.class, () -> client.delete(Set.of(UUID.randomUUID())));
+    }
   }
 
   @Test
@@ -228,16 +267,16 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByPersonIdentifier() {
-    var personIdentifier = person().id();
+    var personIdentifier = person().id().value();
 
     assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(personIdentifier));
   }
 
   @Test
   void shouldFindDocumentByPersonUri() {
-    var personUri = "https://api.example.org/cristin/person/" + person().id();
+    var personUri = person().id().toId(randomUri().getHost());
 
-    assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(personUri));
+    assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(personUri.toString()));
   }
 
   @Test
@@ -261,16 +300,16 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByOrganizationIdentifier() {
-    var organizationIdentifier = organization().id();
+    var organizationIdentifier = organization().id().value();
 
     assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(organizationIdentifier));
   }
 
   @Test
   void shouldFindDocumentByOrganizationUri() {
-    var organizationUri = "https://api.example.org/cristin/organization/" + organization().id();
+    var organizationUri = organization().id().toId(randomUri().getHost());
 
-    assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(organizationUri));
+    assertEquals(List.of(SEARCHABLE_DOCUMENT), searchFreeText(organizationUri.toString()));
   }
 
   @Test
@@ -309,7 +348,7 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByPersonFilter() {
-    var personIdentifier = person().id();
+    var personIdentifier = person().id().value();
 
     assertEquals(List.of(SEARCHABLE_DOCUMENT), searchByPerson(personIdentifier));
   }
@@ -321,7 +360,7 @@ class SearchClientTest {
 
   @Test
   void shouldFindDocumentByOrganizationFilter() {
-    var organizationIdentifier = organization().id();
+    var organizationIdentifier = organization().id().value();
 
     assertEquals(
         List.of(SEARCHABLE_DOCUMENT),
@@ -479,8 +518,12 @@ class SearchClientTest {
     var source =
         new IndexFraming(
             randomString(),
-            Set.of(new SourcePerson(cristinUri("person"), firstName, SHARED_LAST_NAME)),
-            Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
+            Set.of(
+                new SourcePerson(
+                    randomPersonIdentifier().toId(randomString()), firstName, SHARED_LAST_NAME)),
+            Set.of(
+                new SourceOrganization(
+                    randomOrganizationIdentifier().toId(randomString()), randomString())));
     return IndexDocument.create(source, randomApproval(randomHandle()));
   }
 
@@ -554,15 +597,11 @@ class SearchClientTest {
   private static IndexFraming randomIndexFraming() {
     return new IndexFraming(
         randomString(),
-        Set.of(new SourcePerson(cristinUri("person"), randomString(), randomString())),
-        Set.of(new SourceOrganization(cristinUri("organization"), randomString())));
-  }
-
-  private static URI cristinUri(String resource) {
-    return UriWrapper.fromHost(randomString())
-        .addChild("cristin")
-        .addChild(resource)
-        .addChild(randomString())
-        .getUri();
+        Set.of(
+            new SourcePerson(
+                randomPersonIdentifier().toId(randomString()), randomString(), randomString())),
+        Set.of(
+            new SourceOrganization(
+                randomOrganizationIdentifier().toId(randomString()), randomString())));
   }
 }

@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
+import static no.sikt.nva.approvals.index.SourceFramer.contentBody;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
 import static no.sikt.nva.approvals.index.SourceFramer.isMissingContent;
 import static nva.commons.core.attempt.Try.attempt;
@@ -10,12 +11,12 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.Map.Entry;
-import java.util.UUID;
 import java.util.function.Function;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.UriIdentifier;
@@ -50,13 +51,14 @@ public class SourceViewGenerator {
     this.sourceMappingResolver = sourceMappingResolver;
   }
 
-  public SourceView generate(SourceSnapshot snapshot, UUID customerIdentifier)
+  public SourceView generate(SourceSnapshot snapshot, CustomerIdentifier customerIdentifier)
       throws SourceViewGeneratorException {
     if (isMissingContent(snapshot)) {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
     }
     var document =
-        SourceDocument.parse(snapshot.content().body())
+        contentBody(snapshot)
+            .flatMap(SourceDocument::parse)
             .orElseThrow(
                 () ->
                     new SourceViewGeneratorException(
@@ -68,7 +70,7 @@ public class SourceViewGenerator {
     return basicView(new FallbackSourceReader(document));
   }
 
-  public boolean hasMapping(SourceSnapshot snapshot, UUID customerIdentifier) {
+  public boolean hasMapping(SourceSnapshot snapshot, CustomerIdentifier customerIdentifier) {
     return sourceMappingResolver.resolve(customerIdentifier, snapshot.source()).isPresent();
   }
 

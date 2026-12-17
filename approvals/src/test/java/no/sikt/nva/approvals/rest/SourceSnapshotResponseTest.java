@@ -9,14 +9,15 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
 import static no.sikt.nva.approvals.utils.TestUtils.randomTimestamp;
 import static no.sikt.nva.approvals.utils.UriConstants.changeId;
 import static no.sikt.nva.approvals.utils.UriConstants.clientId;
-import static no.sikt.nva.approvals.utils.UriConstants.customerId;
 import static no.sikt.nva.approvals.utils.UriConstants.eventId;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.nullValue;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import no.sikt.nva.approvals.domain.ApprovalActivity;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.unit.nva.commons.json.JsonUtils;
@@ -68,7 +69,7 @@ class SourceSnapshotResponseTest {
 
     var response = SourceSnapshotResponse.create(snapshot, API_HOST);
 
-    assertThat(response.mediaType(), equalTo(snapshot.content().type()));
+    assertThat(response.mediaType(), equalTo(snapshot.fetchedContent().orElseThrow().type()));
   }
 
   @Test
@@ -78,7 +79,34 @@ class SourceSnapshotResponseTest {
     var response = SourceSnapshotResponse.create(snapshot, API_HOST);
 
     assertThat(response.checksum().algorithm(), equalTo(SHA256));
-    assertThat(response.checksum().checksumValue(), equalTo(snapshot.content().hash()));
+    assertThat(
+        response.checksum().checksumValue(),
+        equalTo(snapshot.fetchedContent().orElseThrow().hash()));
+  }
+
+  @Test
+  void shouldHaveNoMediaTypeWhenSourceWasNotFound() {
+    var snapshot = snapshotWithoutContent();
+
+    var response = SourceSnapshotResponse.create(snapshot, API_HOST);
+
+    assertThat(response.mediaType(), nullValue());
+  }
+
+  @Test
+  void shouldHaveNoChecksumWhenSourceWasNotFound() {
+    var snapshot = snapshotWithoutContent();
+
+    var response = SourceSnapshotResponse.create(snapshot, API_HOST);
+
+    assertThat(response.checksum(), nullValue());
+  }
+
+  private static SourceSnapshot snapshotWithoutContent() {
+    return SourceSnapshot.create(
+        randomRevisionChange(randomUUID(), randomTimestamp(), CREATE_APPROVAL),
+        new NotFoundContent(),
+        randomTimestamp());
   }
 
   @Test
@@ -112,7 +140,7 @@ class SourceSnapshotResponseTest {
     var response = SourceSnapshotResponse.create(snapshot, API_HOST);
 
     var customer = response.wasGeneratedBy().wasAssociatedWith().actedOnBehalfOf();
-    assertThat(customer, equalTo(customerId(API_HOST, snapshot.agent().customerIdentifier())));
+    assertThat(customer, equalTo(snapshot.agent().customerIdentifier().toId(API_HOST)));
   }
 
   @Test

@@ -58,6 +58,7 @@ class SourceViewServiceTest {
             SortableIdentifier.next(),
             VIEW_VERSION,
             view,
+            ViewStatus.LIVE,
             VIEW_MODIFIED,
             VIEW_MODIFIED);
     when(sourceViewRepository.find(approvalIdentifier)).thenReturn(Optional.of(stored));

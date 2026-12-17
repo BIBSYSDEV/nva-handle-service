@@ -1,9 +1,9 @@
 package no.sikt.nva.approvals.domain;
 
-import java.util.UUID;
+import no.unit.nva.identifiers.CustomerIdentifier;
 
 @SuppressWarnings("PMD.ImplicitFunctionalInterface")
 public interface IdentifierPolicyService {
 
-  IdentifierPolicy getIdentifierPolicy(UUID customerIdentifier);
+  IdentifierPolicy getIdentifierPolicy(CustomerIdentifier customerIdentifier);
 }

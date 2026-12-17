@@ -177,6 +177,11 @@
     rdfs:domain :Status ;
     rdfs:range xsd:string .
 
+:viewStatus a rdf:Property ;
+    rdfs:label "viewStatus" ;
+    rdfs:comment "Removed when the source no longer holds the document the view was built from" ;
+    rdfs:range xsd:string .
+
 :event a rdf:Property ;
     rdfs:label "event" ;
     rdfs:comment "An event in the life of the clinical trial in a region. Its type is named by the source, e.g. TrialStart." ;

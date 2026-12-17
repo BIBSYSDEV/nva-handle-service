@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.snapshot;
 
 import static java.util.UUID.randomUUID;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
@@ -63,7 +64,7 @@ class CreateSnapshotHandlerTest {
         SortableIdentifier.next(),
         randomString(),
         randomUUID(),
-        randomUUID(),
+        randomCustomerIdentifier(),
         randomString(),
         randomHandle().value(),
         randomUri(),

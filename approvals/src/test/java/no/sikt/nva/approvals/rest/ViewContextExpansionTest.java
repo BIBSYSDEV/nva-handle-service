@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.rest;
 import static no.sikt.nva.approvals.index.SourceViewGenerator.CURRENT_VIEW_VERSION;
 import static no.sikt.nva.approvals.utils.JsonLdTestUtils.APPROVAL_ONTOLOGY_NAMESPACE;
 import static no.sikt.nva.approvals.utils.JsonLdTestUtils.expandWithServedContext;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -31,13 +32,14 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import no.sikt.nva.approvals.domain.Content;
+import no.sikt.nva.approvals.domain.FetchedContent;
 import no.sikt.nva.approvals.domain.IdentifierPolicy;
 import no.sikt.nva.approvals.domain.NoAuthentication;
 import no.sikt.nva.approvals.domain.SourceConfig;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceViewService;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.sikt.nva.approvals.index.SourceMappingResolver;
 import no.sikt.nva.approvals.index.SourceViewGenerator;
 import no.unit.nva.commons.json.JsonUtils;
@@ -73,13 +75,23 @@ class ViewContextExpansionTest {
       """;
   private static String viewDocument;
   private static String basicViewDocument;
+  private static String removedBasicViewDocument;
+  private static String removedViewDocument;
 
   @BeforeAll
   static void fetchViewsOfClinicalTrialAndUnmappedSource() throws Exception {
     viewDocument =
         viewDocumentOf(
-            stringFromResources(Path.of(CLINICAL_TRIAL_FILE)), CTIS_CLINICAL_TRIAL_MAPPING);
-    basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING);
+            stringFromResources(Path.of(CLINICAL_TRIAL_FILE)),
+            CTIS_CLINICAL_TRIAL_MAPPING,
+            ViewStatus.LIVE);
+    basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING, ViewStatus.LIVE);
+    removedBasicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING, ViewStatus.REMOVED);
+    removedViewDocument =
+        viewDocumentOf(
+            stringFromResources(Path.of(CLINICAL_TRIAL_FILE)),
+            CTIS_CLINICAL_TRIAL_MAPPING,
+            ViewStatus.REMOVED);
   }
 
   @Test
@@ -154,13 +166,32 @@ class ViewContextExpansionTest {
   }
 
   @Test
+  void shouldExpandStatusOfRemovedViewAsViewStatus() throws IOException, JsonLdError {
+    var view = expandWithServedContext(removedViewDocument);
+
+    assertEquals("Removed", viewStatusOf(view));
+  }
+
+  @Test
+  void shouldExpandStatusOfRemovedBasicViewAsViewStatus() throws IOException, JsonLdError {
+    var view = expandWithServedContext(removedBasicViewDocument);
+
+    assertEquals("Removed", viewStatusOf(view));
+  }
+
+  private static String viewStatusOf(JsonObject view) {
+    return firstNode(view, ontology("viewStatus")).getString(VALUE_KEYWORD);
+  }
+
+  @Test
   void shouldDeclareEveryApprovalTermOfTheViewsInTheOntology() throws IOException, JsonLdError {
     var ontology = stringFromResources(Path.of(ONTOLOGY_FILE));
 
     var undeclaredTerms =
         Stream.of(
                 approvalTerms(expandWithServedContext(viewDocument), NOT_UNDER_EVENT),
-                approvalTerms(expandWithServedContext(basicViewDocument), NOT_UNDER_EVENT))
+                approvalTerms(expandWithServedContext(basicViewDocument), NOT_UNDER_EVENT),
+                approvalTerms(expandWithServedContext(removedViewDocument), NOT_UNDER_EVENT))
             .flatMap(Function.identity())
             .map(ViewContextExpansionTest::localName)
             .distinct()
@@ -210,14 +241,17 @@ class ViewContextExpansionTest {
     return iri.substring(APPROVAL_ONTOLOGY_NAMESPACE.length());
   }
 
-  private static String viewDocumentOf(String sourceBody, String mapping) throws Exception {
-    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, sourceBody));
+  private static String viewDocumentOf(String sourceBody, String mapping, ViewStatus status)
+      throws Exception {
+    var snapshot =
+        randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, sourceBody));
     var storedView =
         new StoredSourceView(
             snapshot.approvalIdentifier(),
             snapshot.identifier(),
             CURRENT_VIEW_VERSION,
-            viewGenerator(snapshot, mapping).generate(snapshot, UUID.randomUUID()),
+            viewGenerator(snapshot, mapping).generate(snapshot, randomCustomerIdentifier()),
+            status,
             SAVED,
             SAVED);
     return withoutContext(fetchView(storedView));

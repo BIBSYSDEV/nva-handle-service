@@ -18,6 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -29,10 +30,12 @@ import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.sikt.nva.approvals.domain.SourceViewUpdate;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.sikt.nva.approvals.index.IndexDocument.Display;
 import no.sikt.nva.approvals.persistence.ApprovalRepository;
 import no.sikt.nva.approvals.persistence.ChangeRepository;
@@ -76,6 +79,118 @@ class IndexingServiceTest {
             searchClient,
             sourceViewGenerator,
             sourceViewRepository);
+  }
+
+  @Test
+  void shouldNotReportApprovalAsFailedWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(), result.failed());
+  }
+
+  @Test
+  void shouldNotIndexDocumentWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(searchClient).delete(Set.of(snapshot.approvalIdentifier()));
+    verifyNoMoreInteractions(searchClient);
+  }
+
+  @Test
+  void shouldDeleteIndexedDocumentWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(searchClient).delete(Set.of(snapshot.approvalIdentifier()));
+  }
+
+  @Test
+  void shouldReportApprovalAsFailedWhenDeletingItsDocumentThrows() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(searchClient.delete(Set.of(snapshot.approvalIdentifier())))
+        .thenThrow(new IllegalStateException());
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(snapshot.approvalIdentifier()), result.failed());
+  }
+
+  @Test
+  void shouldMarkStoredSourceViewRemovedWhenLatestSnapshotHasNoSourceContent() {
+    var snapshot = givenSnapshotWithoutContent();
+    var storedView = storedFromOlderSnapshot(snapshot, CURRENT_VIEW_VERSION);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedView));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewRepository)
+        .markRemoved(
+            new SourceViewUpdate(
+                snapshot.approvalIdentifier(),
+                snapshot.identifier(),
+                CURRENT_VIEW_VERSION,
+                storedView.view()));
+  }
+
+  @Test
+  void shouldReportApprovalAsFailedWhenSourceViewCanNotBeMarkedRemoved() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenThrow(new IllegalStateException());
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(snapshot.approvalIdentifier()), result.failed());
+  }
+
+  @Test
+  void shouldReportApprovalAsFailedWhenNewerSourceViewRejectsTheRemoval() {
+    var snapshot = givenSnapshotWithoutContent();
+    givenRejectedRemoval(snapshot);
+
+    var result = indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertEquals(Set.of(snapshot.approvalIdentifier()), result.failed());
+  }
+
+  @Test
+  void shouldLogWhenNewerSourceViewRejectsTheRemoval() {
+    var logRecorder = LogRecorder.forClass(IndexingService.class);
+    var snapshot = givenSnapshotWithoutContent();
+    givenRejectedRemoval(snapshot);
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    assertThat(logRecorder.asString(), containsString(SOURCE_VIEW_NOT_REPLACED_TEXT));
+  }
+
+  @Test
+  void shouldNotMarkSourceViewRemovedWhenStoredViewCanNotBeRead() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedSourceView(snapshot, CURRENT_VIEW_VERSION, null)));
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewRepository).find(snapshot.approvalIdentifier());
+    verifyNoMoreInteractions(sourceViewRepository);
+  }
+
+  @Test
+  void shouldNotMarkSourceViewRemovedWhenApprovalHasNoStoredView() {
+    var snapshot = givenSnapshotWithoutContent();
+    when(sourceViewRepository.find(snapshot.approvalIdentifier())).thenReturn(Optional.empty());
+
+    indexingService.index(List.of(snapshot.approvalIdentifier()));
+
+    verify(sourceViewRepository).find(snapshot.approvalIdentifier());
+    verifyNoMoreInteractions(sourceViewRepository);
   }
 
   @Test
@@ -445,6 +560,38 @@ class IndexingServiceTest {
                 snapshot.approvalIdentifier(), snapshot.identifier(), CURRENT_VIEW_VERSION, view));
   }
 
+  private void givenRejectedRemoval(SourceSnapshot snapshot) {
+    var storedView = storedFromOlderSnapshot(snapshot, CURRENT_VIEW_VERSION);
+    when(sourceViewRepository.find(snapshot.approvalIdentifier()))
+        .thenReturn(Optional.of(storedView));
+    when(sourceViewRepository.markRemoved(
+            new SourceViewUpdate(
+                snapshot.approvalIdentifier(),
+                snapshot.identifier(),
+                CURRENT_VIEW_VERSION,
+                storedView.view())))
+        .thenReturn(false);
+  }
+
+  private SourceSnapshot givenSnapshotWithoutContent() {
+    var approvalIdentifier = randomUUID();
+    var snapshot = withoutContent(randomSourceSnapshot(approvalIdentifier));
+    when(changeRepository.findLatestSnapshot(approvalIdentifier)).thenReturn(Optional.of(snapshot));
+    when(searchClient.delete(Set.of(approvalIdentifier))).thenReturn(Set.of(approvalIdentifier));
+    return snapshot;
+  }
+
+  private static SourceSnapshot withoutContent(SourceSnapshot snapshot) {
+    return new SourceSnapshot(
+        snapshot.identifier(),
+        snapshot.approvalIdentifier(),
+        snapshot.agent(),
+        snapshot.activity(),
+        snapshot.source(),
+        new NotFoundContent(),
+        snapshot.createdDate());
+  }
+
   private SourceSnapshot givenSnapshotWithIndexDocument() throws IndexDocumentGeneratorException {
     var approvalIdentifier = randomUUID();
     var snapshot = randomSourceSnapshot(approvalIdentifier);
@@ -460,7 +607,13 @@ class IndexingServiceTest {
   private static StoredSourceView storedSourceView(
       SourceSnapshot snapshot, int viewVersion, SourceView view) {
     return new StoredSourceView(
-        snapshot.approvalIdentifier(), snapshot.identifier(), viewVersion, view, null, null);
+        snapshot.approvalIdentifier(),
+        snapshot.identifier(),
+        viewVersion,
+        view,
+        ViewStatus.LIVE,
+        null,
+        null);
   }
 
   private static StoredSourceView storedFromOlderSnapshot(
@@ -475,6 +628,7 @@ class IndexingServiceTest {
         SortableIdentifier.create(snapshotTime, randomUUID()),
         viewVersion,
         clinicalTrialView(),
+        ViewStatus.LIVE,
         null,
         null);
   }
