@@ -100,11 +100,12 @@
 
 :ProjectManager a rdfs:Class ;
     rdfs:label "ProjectManager" ;
-    rdfs:comment "The role of the person responsible for the whole project, linked to the person with prov:agent. Names and affiliation name are as stated by the source." .
+    rdfs:subClassOf :ProjectParticipant ;
+    rdfs:comment "The role of the person responsible for the whole project, listed among the participants." .
 
 :ProjectParticipant a rdfs:Class ;
     rdfs:label "ProjectParticipant" ;
-    rdfs:comment "The role of a participant in the project, linked to the person with prov:agent. Names, affiliation name, position, academic degree and project role are as stated by the source." .
+    rdfs:comment "The role of a participant in the project, linked to the person and the organization with prov:agent. Names, organization name, position, academic degree and project role are as stated by the source." .
 
 :Event a rdfs:Class ;
     rdfs:label "Event" ;
@@ -219,25 +220,15 @@
     rdfs:domain :TrialSite ;
     rdfs:range :Investigator .
 
-:projectManager a rdf:Property ;
-    rdfs:label "projectManager" ;
-    rdfs:comment "The project manager role of the project" ;
-    rdfs:domain :ClinicalTrialView ;
-    rdfs:range :ProjectManager .
-
 :participant a rdf:Property ;
     rdfs:label "participant" ;
     rdfs:comment "A participant role of the project" ;
     rdfs:domain :ClinicalTrialView ;
     rdfs:range :ProjectParticipant .
 
-:affiliation a rdf:Property ;
-    rdfs:label "affiliation" ;
-    rdfs:comment "The organization the person holds the role for" .
-
-:affiliationName a rdf:Property ;
-    rdfs:label "affiliationName" ;
-    rdfs:comment "The name of the affiliation as stated by the source" ;
+:organizationName a rdf:Property ;
+    rdfs:label "organizationName" ;
+    rdfs:comment "The name of the organization the participant holds the role for, as stated by the source" ;
     rdfs:range xsd:string .
 
 :position a rdf:Property ;

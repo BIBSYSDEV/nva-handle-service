@@ -280,14 +280,14 @@ class DynamoDbSourceViewRepositoryTest {
                     randomString(),
                     randomString(),
                     randomString()))),
-        new ProjectManager(
-            new Person(new PersonIdentifier("2")),
-            randomString(),
-            randomString(),
-            randomString(),
-            new Organization(new OrganizationIdentifier("2.0.0.0")),
-            randomString()),
         List.of(
+            new ProjectManager(
+                new Person(new PersonIdentifier("2")),
+                randomString(),
+                randomString(),
+                randomString(),
+                new Organization(new OrganizationIdentifier("2.0.0.0")),
+                randomString()),
             new ProjectParticipant(
                 new Person(new PersonIdentifier("3")),
                 randomString(),
@@ -336,6 +336,6 @@ class DynamoDbSourceViewRepositoryTest {
 
   private static ClinicalTrialView clinicalTrialView() {
     return new ClinicalTrialView(
-        randomString(), randomString(), null, null, List.of(), List.of(), List.of(), null, null);
+        randomString(), randomString(), null, null, List.of(), List.of(), List.of(), null);
   }
 }

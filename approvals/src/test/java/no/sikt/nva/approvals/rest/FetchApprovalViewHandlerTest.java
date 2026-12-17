@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.StreamSupport;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
@@ -122,19 +123,24 @@ class FetchApprovalViewHandlerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/projectManager", "/participants/0"})
-  void shouldIdentifyPersonAndAffiliationOfProjectMemberWithUrisOfThisEnvironment(String member)
+  @ValueSource(strings = {"ProjectManager", "ProjectParticipant"})
+  void shouldIdentifyPersonAndOrganizationOfParticipantWithUrisOfThisEnvironment(String type)
       throws IOException {
     var storedView = givenStoredView();
 
-    var role = bodyOf(send(request(storedView.approvalIdentifier(), Map.of()))).at(member);
+    var participants = bodyOf(send(request(storedView.approvalIdentifier(), Map.of())));
+    var participant =
+        StreamSupport.stream(participants.at("/participants").spliterator(), false)
+            .filter(role -> type.equals(role.at("/type").asText()))
+            .findFirst()
+            .orElseThrow();
 
     assertEquals(
         "https://%s/cristin/person/%s".formatted(API_HOST, PERSON.value()),
-        role.at("/person/id").asText());
+        participant.at("/person/id").asText());
     assertEquals(
         "https://%s/cristin/organization/%s".formatted(API_HOST, ORGANIZATION.value()),
-        role.at("/affiliation/id").asText());
+        participant.at("/organization/id").asText());
   }
 
   @Test
@@ -271,9 +277,9 @@ class FetchApprovalViewHandlerTest {
             List.of(),
             List.of(),
             List.of(trialSite),
-            new ProjectManager(
-                new Person(PERSON), null, null, null, new Organization(ORGANIZATION), null),
             List.of(
+                new ProjectManager(
+                    new Person(PERSON), null, null, null, new Organization(ORGANIZATION), null),
                 new ProjectParticipant(
                     new Person(PERSON),
                     null,

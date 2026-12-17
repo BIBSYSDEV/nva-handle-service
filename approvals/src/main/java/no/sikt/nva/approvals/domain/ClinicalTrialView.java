@@ -2,6 +2,8 @@ package no.sikt.nva.approvals.domain;
 
 import static java.util.Objects.nonNull;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.fasterxml.jackson.annotation.JsonTypeName;
@@ -19,8 +21,7 @@ public record ClinicalTrialView(
     List<Event> events,
     List<Sponsor> sponsors,
     List<TrialSite> trialSites,
-    ProjectManager projectManager,
-    List<ProjectParticipant> participants)
+    List<Participant> participants)
     implements SourceView {
 
   public static final String TYPE = "ClinicalTrialView";
@@ -68,28 +69,32 @@ public record ClinicalTrialView(
   public record Investigator(
       Person person, String title, String firstName, String lastName, String department) {}
 
-  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = ProjectManager.class)
+  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY)
+  @JsonSubTypes({@Type(ProjectManager.class), @Type(ProjectParticipant.class)})
+  public sealed interface Participant permits ProjectManager, ProjectParticipant {}
+
   @JsonTypeName("ProjectManager")
   public record ProjectManager(
       Person person,
       String firstName,
       String lastName,
       String fullName,
-      Organization affiliation,
-      String affiliationName) {}
+      Organization organization,
+      String organizationName)
+      implements Participant {}
 
-  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = ProjectParticipant.class)
   @JsonTypeName("ProjectParticipant")
   public record ProjectParticipant(
       Person person,
       String firstName,
       String lastName,
       String fullName,
-      Organization affiliation,
-      String affiliationName,
+      Organization organization,
+      String organizationName,
       String position,
       String academicDegree,
-      String projectRole) {}
+      String projectRole)
+      implements Participant {}
 
   @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = Person.class)
   @JsonTypeName("Person")

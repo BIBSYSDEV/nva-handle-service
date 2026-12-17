@@ -1535,33 +1535,11 @@ components:
                     type: string
                   department:
                     type: string
-        projectManager:
-          allOf:
-            - $ref: "#/components/schemas/ProjectMember"
-            - type: object
-              properties:
-                type:
-                  type: string
-                  enum: [ProjectManager]
-          description: The person responsible for the whole project
         participants:
           type: array
-          description: The participants of the project
+          description: The participants of the project, the project manager included
           items:
-            allOf:
-              - $ref: "#/components/schemas/ProjectMember"
-              - type: object
-                properties:
-                  type:
-                    type: string
-                    enum: [ProjectParticipant]
-                  position:
-                    type: string
-                  academicDegree:
-                    type: string
-                  projectRole:
-                    type: string
-                    description: The role in the project as stated by the source
+            $ref: "#/components/schemas/ProjectParticipant"
       example:
         "@context": https://api.nva.unit.no/approval/context/v1
         type: ClinicalTrialView
@@ -1583,7 +1561,7 @@ components:
         sponsors:
           - type: Sponsor
             name: Helse Bergen HF
-    ProjectMember:
+    ProjectParticipant:
       type: object
       description: A person's role in a project. Names are as stated by the source
       required: [type]
@@ -1591,6 +1569,7 @@ components:
         type:
           type: string
           enum: [ProjectManager, ProjectParticipant]
+          description: ProjectManager is the person responsible for the whole project
         person:
           type: object
           description: Present when the person is known in Cristin
@@ -1609,7 +1588,7 @@ components:
         fullName:
           type: string
           description: The whole name in one field, when the source states it that way
-        affiliation:
+        organization:
           type: object
           description: Present when the organization is known in Cristin
           required: [type]
@@ -1620,8 +1599,15 @@ components:
             id:
               type: string
               format: uri
-        affiliationName:
+        organizationName:
           type: string
+        position:
+          type: string
+        academicDegree:
+          type: string
+        projectRole:
+          type: string
+          description: The role in the project as stated by the source
     ApprovalSearchResults:
       type: object
       description: One page of approvals matching a search

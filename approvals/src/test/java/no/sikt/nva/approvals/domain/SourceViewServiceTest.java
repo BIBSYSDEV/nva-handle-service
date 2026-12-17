@@ -67,6 +67,6 @@ class SourceViewServiceTest {
 
   private static ClinicalTrialView clinicalTrialView() {
     return new ClinicalTrialView(
-        randomString(), randomString(), null, null, List.of(), List.of(), List.of(), null, null);
+        randomString(), randomString(), null, null, List.of(), List.of(), List.of(), null);
   }
 }
