@@ -521,7 +521,10 @@ class SearchClientTest {
             randomString(),
             Set.of(
                 new SourcePerson(
-                    randomPersonIdentifier().toId(randomString()), firstName, SHARED_LAST_NAME)),
+                    randomPersonIdentifier().toId(randomString()),
+                    firstName,
+                    SHARED_LAST_NAME,
+                    null)),
             Set.of(
                 new SourceOrganization(
                     randomOrganizationIdentifier().toId(randomString()), randomString())));
@@ -600,7 +603,10 @@ class SearchClientTest {
         randomString(),
         Set.of(
             new SourcePerson(
-                randomPersonIdentifier().toId(randomString()), randomString(), randomString())),
+                randomPersonIdentifier().toId(randomString()),
+                randomString(),
+                randomString(),
+                null)),
         Set.of(
             new SourceOrganization(
                 randomOrganizationIdentifier().toId(randomString()), randomString())));

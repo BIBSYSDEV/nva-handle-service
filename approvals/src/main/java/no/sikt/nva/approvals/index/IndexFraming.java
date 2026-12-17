@@ -8,7 +8,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import no.unit.nva.commons.json.JsonUtils;
 import nva.commons.core.StringUtils;
@@ -46,16 +45,13 @@ public record IndexFraming(
   public record SourcePerson(
       @JsonAlias("nvaPersonId") URI id, String firstName, String lastName, String fullName) {
 
-    public SourcePerson(URI id, String firstName, String lastName) {
-      this(id, firstName, lastName, null);
+    public String name() {
+      return StringUtils.isNotBlank(fullName) ? fullName : nameFromParts();
     }
 
-    public String name() {
-      var nameFromParts =
-          Stream.of(firstName, lastName)
-              .filter(StringUtils::isNotBlank)
-              .collect(Collectors.joining(" "));
-      return StringUtils.isNotBlank(nameFromParts) ? nameFromParts : fullName;
+    private String nameFromParts() {
+      var parts = Stream.of(firstName, lastName).filter(StringUtils::isNotBlank).toList();
+      return parts.isEmpty() ? null : String.join(" ", parts);
     }
   }
 

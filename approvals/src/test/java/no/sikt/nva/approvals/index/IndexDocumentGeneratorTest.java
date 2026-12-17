@@ -219,20 +219,25 @@ class IndexDocumentGeneratorTest {
   }
 
   @Test
-  void shouldIndexRekOrganizationWithoutNameAndPersonWithoutGivenName()
+  void shouldIndexRekOrganizationWithoutNameAndPersonsWithoutGivenName()
       throws IndexDocumentGeneratorException {
     var rekGenerator =
         new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
     var body =
         stringFromResources(Path.of(REK_FILE))
             .replace("{ \"nb\": \"Universitetet i Oslo\" }", "null")
+            .replace("\"givenName\": \"Ola\",", "")
             .replace("\"givenName\": \"Kari\",", "");
     var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
 
     var indexDocument = rekGenerator.generate(snapshot, approval);
 
     assertThat(indexDocument.organizations(), hasItems(organization("185.0.0.0", null)));
-    assertThat(indexDocument.persons(), hasItems(new IndexDocument.Person(null, "Nordmann")));
+    assertThat(
+        indexDocument.persons(),
+        containsInAnyOrder(
+            new IndexDocument.Person(PersonIdentifier.fromValue(FIRST_INVESTIGATOR_ID), "Nordmann"),
+            new IndexDocument.Person(null, "Kari Nordmann")));
   }
 
   @Test
