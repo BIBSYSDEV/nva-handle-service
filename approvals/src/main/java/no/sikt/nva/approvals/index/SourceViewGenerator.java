@@ -1,5 +1,6 @@
 package no.sikt.nva.approvals.index;
 
+import static java.util.Objects.nonNull;
 import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
 import static no.sikt.nva.approvals.index.SourceFramer.contentBody;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
@@ -34,6 +35,14 @@ public class SourceViewGenerator {
   private static final String TYPE_FIELD = "type";
   private static final String SPONSORS_FIELD = "sponsors";
   private static final String NAME_FIELD = "name";
+  private static final String PROJECT_MANAGER_FIELD = "projectManager";
+  private static final String PARTICIPANTS_FIELD = "participants";
+  private static final String PROJECT_MANAGER_TYPE = "ProjectManager";
+  private static final String PROJECT_PARTICIPANT_TYPE = "ProjectParticipant";
+  private static final String ORGANIZATION_NAME_FIELD = "organizationName";
+  private static final String FIRST_NAME_FIELD = "firstName";
+  private static final String LAST_NAME_FIELD = "lastName";
+  private static final String FULL_NAME_FIELD = "fullName";
   private static final String STATUSES_FIELD = "statuses";
   private static final String REGION_FIELD = "region";
   private static final String STATUS_FIELD = "status";
@@ -46,7 +55,7 @@ public class SourceViewGenerator {
   private static final String ID_FIELD = "id";
   private static final String IDENTIFIER_FIELD = "identifier";
   private static final String NOT_A_CRISTIN_AGENT_MESSAGE =
-      "Leaving out {} of a trial site, {} is not a Cristin URI";
+      "Leaving out {}, {} is not a Cristin URI";
   private static final Logger LOGGER = LoggerFactory.getLogger(SourceViewGenerator.class);
 
   private final SourceMappingResolver sourceMappingResolver;
@@ -91,6 +100,7 @@ public class SourceViewGenerator {
         .map(SourceViewGenerator::withProjectAtTopLevel)
         .map(SourceViewGenerator::withNestedSponsorsAsList)
         .map(SourceViewGenerator::withStatusesAsList)
+        .map(SourceViewGenerator::withProjectManagersAmongParticipants)
         .map(SourceViewGenerator::withAgentIdentifiers)
         .map(view -> JsonUtils.dtoObjectMapper.treeToValue(view, SourceView.class))
         .orElseThrow(
@@ -146,7 +156,57 @@ public class SourceViewGenerator {
 
   private static ObjectNode withAgentIdentifiers(ObjectNode view) {
     view.path(TRIAL_SITES_FIELD).forEach(SourceViewGenerator::identifyAgentsOfTrialSite);
+    view.path(PARTICIPANTS_FIELD).forEach(SourceViewGenerator::identifyAgentsOfParticipant);
     return view;
+  }
+
+  private static ObjectNode withProjectManagersAmongParticipants(ObjectNode view) {
+    var projectManagers = view.remove(PROJECT_MANAGER_FIELD);
+    if (nonNull(projectManagers)) {
+      var participants = JsonUtils.dtoObjectMapper.createArrayNode();
+      addAllTo(participants, projectManagers, PROJECT_MANAGER_TYPE);
+      addAllTo(participants, view.path(PARTICIPANTS_FIELD), PROJECT_PARTICIPANT_TYPE);
+      view.set(PARTICIPANTS_FIELD, participants);
+    }
+    return view;
+  }
+
+  private static void addAllTo(ArrayNode participants, JsonNode oneOrSeveral, String type) {
+    if (oneOrSeveral instanceof ArrayNode several) {
+      several.forEach(one -> addAllTo(participants, one, type));
+    } else if (oneOrSeveral instanceof ObjectNode one) {
+      participants.add(one.put(TYPE_FIELD, type));
+    }
+  }
+
+  private static void identifyAgentsOfParticipant(JsonNode projectParticipant) {
+    if (projectParticipant instanceof ObjectNode participant) {
+      moveFromAgentToParticipant(participant, PERSON_FIELD, FIRST_NAME_FIELD, FIRST_NAME_FIELD);
+      moveFromAgentToParticipant(participant, PERSON_FIELD, LAST_NAME_FIELD, LAST_NAME_FIELD);
+      moveFromAgentToParticipant(participant, PERSON_FIELD, FULL_NAME_FIELD, FULL_NAME_FIELD);
+      moveFromAgentToParticipant(
+          participant, ORGANIZATION_FIELD, NAME_FIELD, ORGANIZATION_NAME_FIELD);
+      identifyAgentWithId(participant, PERSON_FIELD, PersonIdentifier::fromUri);
+      identifyAgentWithId(participant, ORGANIZATION_FIELD, OrganizationIdentifier::fromUri);
+    }
+  }
+
+  private static void moveFromAgentToParticipant(
+      ObjectNode participant, String agentField, String fieldOfAgent, String fieldOfParticipant) {
+    if (participant.path(agentField) instanceof ObjectNode agent && agent.has(fieldOfAgent)) {
+      participant.set(fieldOfParticipant, agent.remove(fieldOfAgent));
+    }
+  }
+
+  private static void identifyAgentWithId(
+      ObjectNode participant,
+      String agentField,
+      Function<URI, ? extends UriIdentifier<?>> toIdentifier) {
+    if (participant.path(agentField).has(ID_FIELD)) {
+      identifyAgent(participant, agentField, toIdentifier);
+    } else {
+      participant.remove(agentField);
+    }
   }
 
   private static void identifyAgentsOfTrialSite(JsonNode trialSite) {

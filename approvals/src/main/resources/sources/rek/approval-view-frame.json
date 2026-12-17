@@ -19,7 +19,17 @@
     "name": { "@id": "schema:name", "@container": "@language" },
     "sponsors": "@nest",
     "performingInstitution": { "@container": "@set", "@nest": "sponsors" },
-    "responsibleInstitutions": { "@container": "@set", "@nest": "sponsors" }
+    "responsibleInstitutions": { "@container": "@set", "@nest": "sponsors" },
+    "Person": "schema:Person",
+    "Organization": "schema:Organization",
+    "participants": { "@container": "@set" },
+    "organization": "rek:affiliation",
+    "firstName": "schema:givenName",
+    "lastName": "schema:familyName",
+    "fullName": { "@id": "schema:name", "@type": "xsd:string" },
+    "position": { "@type": "xsd:string" },
+    "academicDegree": { "@type": "xsd:string" },
+    "projectRole": { "@type": "xsd:string" }
   },
   "@type": "ClinicalTrialView",
   "@explicit": true,
@@ -31,6 +41,19 @@
     "@explicit": true,
     "schema:name": {},
     "performingInstitution": { "@embed": "@always", "@explicit": true, "schema:name": {} },
-    "responsibleInstitutions": { "@embed": "@always", "@explicit": true, "schema:name": {} }
+    "responsibleInstitutions": { "@embed": "@always", "@explicit": true, "schema:name": {} },
+    "projectManager": {
+      "@explicit": true,
+      "person": { "@embed": "@always", "@explicit": true, "firstName": {}, "lastName": {}, "fullName": {} },
+      "organization": { "@embed": "@always", "@explicit": true, "schema:name": {} }
+    },
+    "participants": {
+      "@explicit": true,
+      "person": { "@embed": "@always", "@explicit": true, "firstName": {}, "lastName": {}, "fullName": {} },
+      "organization": { "@embed": "@always", "@explicit": true, "schema:name": {} },
+      "position": {},
+      "academicDegree": {},
+      "projectRole": {}
+    }
   }
 }
