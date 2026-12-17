@@ -1,11 +1,13 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceMappings.CTIS_CLINICAL_TRIAL;
+import static no.sikt.nva.approvals.index.SourceMappings.REK_APPROVAL;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
@@ -28,6 +30,8 @@ class IndexDocumentGeneratorTest {
 
   private static final String JSON_LD_MEDIA_TYPE = "application/ld+json";
   private static final String CLINICAL_TRIAL_FILE = "clinical-trial.json";
+  private static final String REK_FILE = "rek-approval.json";
+  private static final String OLA_ID = "https://api.test.nva.aws.unit.no/cristin/person/23297";
   private static final String CLINICAL_TRIAL_TITLE = "METIMMOX-2: Test Clinical Trial";
   private static final String FIRST_INVESTIGATOR_ID = "23297";
   private static final String SECOND_INVESTIGATOR_ID = "23298";
@@ -157,6 +161,72 @@ class IndexDocumentGeneratorTest {
             IndexDocumentGeneratorException.class, () -> generator.generate(snapshot, approval));
 
     assertThat(exception.getCause().getMessage(), containsString("Framing found nothing to index"));
+  }
+
+  @Test
+  void shouldIndexTitlePersonsInstitutionsAndAffiliationsOfRekApproval()
+      throws IndexDocumentGeneratorException {
+    var rekGenerator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var content = Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+
+    var indexDocument = rekGenerator.generate(randomSourceSnapshotWithContent(content), approval);
+
+    assertEquals("Test av behandling i et testprosjekt", indexDocument.title());
+    assertThat(
+        indexDocument.persons(),
+        containsInAnyOrder(
+            new IndexDocument.Person(
+                PersonIdentifier.fromValue(FIRST_INVESTIGATOR_ID), "Ola Nordmann"),
+            new IndexDocument.Person(null, "Kari Nordmann")));
+    assertThat(
+        indexDocument.organizations(),
+        containsInAnyOrder(
+            organization("184.0.0.0", "Universitetet i Bergen"),
+            organization("185.0.0.0", "Universitetet i Oslo"),
+            organization("186.0.0.0", "UiT Norges arktiske universitet")));
+  }
+
+  @Test
+  void shouldIndexRekApprovalWhenTheSameAgentIsNamedDifferentlyOrOnlyInEnglish()
+      throws IndexDocumentGeneratorException {
+    var rekGenerator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace("\"givenName\": \"Ola\"", "\"givenName\": \"Ola Normann\"")
+            .replace("\"fullName\": \"Kari Nordmann\",", "\"id\": \"%s\",".formatted(OLA_ID))
+            .replace("{ \"nb\": \"Universitetet i Oslo\" }", "{ \"en\": \"University of Oslo\" }");
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var indexDocument = rekGenerator.generate(snapshot, approval);
+
+    assertThat(
+        indexDocument.persons().stream().map(IndexDocument.Person::id).toList(),
+        contains(PersonIdentifier.fromValue(FIRST_INVESTIGATOR_ID)));
+    assertThat(
+        indexDocument.organizations(), hasItems(organization("185.0.0.0", "University of Oslo")));
+  }
+
+  @Test
+  void shouldIndexRekOrganizationWithoutNameAndPersonWithoutGivenName()
+      throws IndexDocumentGeneratorException {
+    var rekGenerator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace("{ \"nb\": \"Universitetet i Oslo\" }", "null")
+            .replace("\"givenName\": \"Kari\",", "");
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var indexDocument = rekGenerator.generate(snapshot, approval);
+
+    assertThat(indexDocument.organizations(), hasItems(organization("185.0.0.0", null)));
+    assertThat(indexDocument.persons(), hasItems(new IndexDocument.Person(null, "Nordmann")));
+  }
+
+  private static IndexDocument.Organization organization(String identifier, String name) {
+    return new IndexDocument.Organization(OrganizationIdentifier.fromValue(identifier), name);
   }
 
   private static Content clinicalTrialContent() {
