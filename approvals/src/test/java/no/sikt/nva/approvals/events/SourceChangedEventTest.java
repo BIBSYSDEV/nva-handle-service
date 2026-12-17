@@ -10,11 +10,34 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 
+import java.net.URI;
+import java.time.Instant;
+import java.util.UUID;
+import no.sikt.nva.approvals.domain.Agent;
+import no.sikt.nva.approvals.domain.Handle;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import org.junit.jupiter.api.Test;
 
 class SourceChangedEventTest {
 
   private static final String SORTABLE_TIMESTAMP_PREFIX = "%012x-";
+  private static final String CLOUD_EVENT_ID = "9c1a0e2e-0a6e-4a2e-9d9f-1f1b2c3d4e5f";
+  private static final URI HANDLE_URI = URI.create("https://hdl.handle.net/11250/3141592");
+  private static final UUID CUSTOMER_ID = UUID.fromString("7b0f4a3c-2d1e-4f5a-8b6c-9d0e1f2a3b4c");
+  private static final Instant EVENT_TIMESTAMP = Instant.parse("2026-01-02T03:04:05.006Z");
+  private static final String EXPECTED_EVENT_ID =
+      "019b7ca98c8e-19df9f05-fafc-3f14-9e8c-e9cca9ac11d1";
+
+  @Test
+  void shouldKeepIdentifierStableForKnownEvent() {
+    var agent = new Agent(new CustomerIdentifier(CUSTOMER_ID), randomString());
+
+    var event =
+        SourceChangedEvent.create(
+            CLOUD_EVENT_ID, randomUri(), new Handle(HANDLE_URI), EVENT_TIMESTAMP, agent);
+
+    assertThat(event.identifier().toString(), equalTo(EXPECTED_EVENT_ID));
+  }
 
   @Test
   void shouldCreateSameIdentifierWhenEventIsRedelivered() {

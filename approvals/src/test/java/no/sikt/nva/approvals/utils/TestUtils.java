@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.utils;
 import static java.time.temporal.ChronoUnit.MILLIS;
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.domain.ApprovalActivity.CREATE_APPROVAL;
+import static no.unit.nva.testutils.RandomDataGenerator.randomInteger;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 
@@ -31,6 +32,9 @@ import no.sikt.nva.approvals.persistence.ApprovalDao;
 import no.sikt.nva.approvals.persistence.HandleDao;
 import no.sikt.nva.approvals.persistence.NamedIdentifierQueryObject;
 import no.sikt.nva.approvals.snapshot.CreateSnapshotRequest;
+import no.unit.nva.identifiers.CustomerIdentifier;
+import no.unit.nva.identifiers.OrganizationIdentifier;
+import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import nva.commons.core.paths.UriWrapper;
 
@@ -62,7 +66,7 @@ public class TestUtils {
 
   public static Approval randomApproval(
       UUID identifier, Collection<NamedIdentifier> namedIdentifiers, URI source, Handle handle) {
-    return randomApproval(identifier, namedIdentifiers, source, handle, randomUUID());
+    return randomApproval(identifier, namedIdentifiers, source, handle, randomCustomerIdentifier());
   }
 
   public static Approval randomApproval(
@@ -70,11 +74,12 @@ public class TestUtils {
       Collection<NamedIdentifier> namedIdentifiers,
       URI source,
       Handle handle,
-      UUID customerIdentifier) {
+      CustomerIdentifier customerIdentifier) {
     return new Approval(identifier, namedIdentifiers, source, handle, customerIdentifier);
   }
 
-  public static Approval randomApproval(URI source, Handle handle, UUID customerIdentifier) {
+  public static Approval randomApproval(
+      URI source, Handle handle, CustomerIdentifier customerIdentifier) {
     return new Approval(randomUUID(), randomIdentifiers(), source, handle, customerIdentifier);
   }
 
@@ -89,10 +94,10 @@ public class TestUtils {
   }
 
   public static Agent randomAgent() {
-    return randomAgent(randomUUID());
+    return randomAgent(randomCustomerIdentifier());
   }
 
-  public static Agent randomAgent(UUID customerIdentifier) {
+  public static Agent randomAgent(CustomerIdentifier customerIdentifier) {
     return new Agent(customerIdentifier, randomString());
   }
 
@@ -107,7 +112,7 @@ public class TestUtils {
   }
 
   public static List<NamedIdentifier> randomIdentifiers(int count) {
-    return IntStream.range(0, count).mapToObj(i -> randomIdentifier()).toList();
+    return IntStream.range(0, count).mapToObj(_ -> randomIdentifier()).toList();
   }
 
   public static NamedIdentifier randomIdentifier() {
@@ -120,6 +125,20 @@ public class TestUtils {
         randomString(),
         ApprovalDao.toDatabaseIdentifier(randomUUID()),
         HandleDao.toDatabaseIdentifier(randomHandle()));
+  }
+
+  public static CustomerIdentifier randomCustomerIdentifier() {
+    return CustomerIdentifier.fromValue(randomUUID().toString());
+  }
+
+  public static PersonIdentifier randomPersonIdentifier() {
+    return PersonIdentifier.fromValue(randomInteger().toString());
+  }
+
+  public static OrganizationIdentifier randomOrganizationIdentifier() {
+    return OrganizationIdentifier.fromValue(
+        "%d.%d.%d.%d"
+            .formatted(randomInteger(), randomInteger(), randomInteger(), randomInteger()));
   }
 
   public static NamedIdentifierQueryObject toIdentifierQueryObject(NamedIdentifier identifier) {

@@ -23,6 +23,7 @@ import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.Trigger;
 import no.unit.nva.commons.json.JsonSerializable;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 
@@ -31,7 +32,7 @@ import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 public record SourceSnapshotDao(
     SortableIdentifier identifier,
     UUID approvalIdentifier,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     String clientIdentifier,
     Activity activity,
     SortableIdentifier eventIdentifier,

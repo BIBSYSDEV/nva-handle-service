@@ -8,6 +8,7 @@ import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_PRECON_FAILED;
 import static java.net.HttpURLConnection.HTTP_UNAUTHORIZED;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifiers;
 import static no.sikt.nva.approvals.validation.RequestConstraints.MAX_IDENTIFIERS;
@@ -464,7 +465,7 @@ class UpdateApprovalHandlerTest {
     var approvalService = mock(ApprovalService.class);
     when(approvalService.updateApproval(any(), any(), any(), any(), any()))
         .thenReturn(randomApproval(approvalId, randomUri()));
-    var customerIdentifier = UUID.randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     when(identifierAuthorizer.authorizeIdentifiersAndSource(any(), any(), any()))
         .thenReturn(customerIdentifier);
     handler = new UpdateApprovalHandler(approvalService, identifierAuthorizer, new Environment());

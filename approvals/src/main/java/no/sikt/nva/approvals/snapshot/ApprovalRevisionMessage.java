@@ -8,13 +8,14 @@ import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.ApprovalActivity;
 import no.sikt.nva.approvals.domain.ApprovalRevisionTrigger;
 import no.sikt.nva.approvals.persistence.ApprovalImage;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 
 @JsonTypeName("ApprovalRevision")
 public record ApprovalRevisionMessage(
     SortableIdentifier revisionIdentifier,
     UUID approvalIdentifier,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     String clientIdentifier,
     ApprovalActivity activity,
     String approval,

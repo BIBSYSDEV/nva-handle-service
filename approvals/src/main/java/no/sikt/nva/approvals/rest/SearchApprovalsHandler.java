@@ -38,8 +38,8 @@ import no.sikt.nva.approvals.index.Query;
 import no.sikt.nva.approvals.index.SearchClient;
 import no.sikt.nva.approvals.index.SearchCursor;
 import no.sikt.nva.approvals.index.SearchFilter;
-import no.sikt.nva.approvals.utils.OrganizationIdentifier;
-import no.sikt.nva.approvals.utils.PersonIdentifier;
+import no.unit.nva.identifiers.OrganizationIdentifier;
+import no.unit.nva.identifiers.PersonIdentifier;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
 import nva.commons.apigateway.RequestInfo;
@@ -208,7 +208,7 @@ public class SearchApprovalsHandler extends ApiGatewayHandler<Void, ApprovalSear
   private static int boundedSize(String value) throws BadRequestException {
     var size =
         attempt(() -> Integer.parseInt(value))
-            .orElseThrow(failure -> badRequest(INVALID_SIZE_MESSAGE, SIZE_QUERY_PARAMETER));
+            .orElseThrow(_ -> badRequest(INVALID_SIZE_MESSAGE, SIZE_QUERY_PARAMETER));
     if (size < MINIMUM_SIZE || size > MAX_SEARCH_SIZE) {
       throw badRequest(INVALID_SIZE_MESSAGE, SIZE_QUERY_PARAMETER);
     }

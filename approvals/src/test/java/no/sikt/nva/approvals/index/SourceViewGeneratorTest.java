@@ -1,6 +1,7 @@
 package no.sikt.nva.approvals.index;
 
 import static no.sikt.nva.approvals.index.SourceMappings.CTIS_CLINICAL_TRIAL;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
@@ -21,7 +22,6 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
@@ -270,21 +270,21 @@ class SourceViewGeneratorTest {
 
     assertEquals(
         new BasicSourceView("Unmapped identifier", "Unmapped title"),
-        UNMAPPED_GENERATOR.generate(snapshot, UUID.randomUUID()));
+        UNMAPPED_GENERATOR.generate(snapshot, randomCustomerIdentifier()));
   }
 
   @Test
   void shouldHaveMappingWhenResolverFindsMappingOfSource() {
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
 
-    assertTrue(generator.hasMapping(snapshot, UUID.randomUUID()));
+    assertTrue(generator.hasMapping(snapshot, randomCustomerIdentifier()));
   }
 
   @Test
   void shouldNotHaveMappingWhenResolverFindsNoMappingOfSource() {
     var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, BIOBANK));
 
-    assertFalse(UNMAPPED_GENERATOR.hasMapping(snapshot, UUID.randomUUID()));
+    assertFalse(UNMAPPED_GENERATOR.hasMapping(snapshot, randomCustomerIdentifier()));
   }
 
   @Test
@@ -402,7 +402,7 @@ class SourceViewGeneratorTest {
   }
 
   private SourceView generate(SourceSnapshot snapshot) throws SourceViewGeneratorException {
-    return generator.generate(snapshot, UUID.randomUUID());
+    return generator.generate(snapshot, randomCustomerIdentifier());
   }
 
   private static TrialSite trialSiteWithKnownOrganization(ClinicalTrialView view) {

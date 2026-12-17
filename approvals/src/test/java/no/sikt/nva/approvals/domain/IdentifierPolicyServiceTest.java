@@ -1,7 +1,7 @@
 package no.sikt.nva.approvals.domain;
 
-import static java.util.UUID.randomUUID;
 import static java.util.stream.Collectors.toUnmodifiableSet;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomIdentifiers;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,7 +30,7 @@ class IdentifierPolicyServiceTest {
 
   @Test
   void shouldReturnDenyAllPolicyWhenCustomerHasNoPolicy() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     when(approvalRepository.findIdentifierPolicy(customerIdentifier)).thenReturn(Optional.empty());
 
     assertEquals(
@@ -39,7 +39,7 @@ class IdentifierPolicyServiceTest {
 
   @Test
   void shouldDisallowAllIdentifierNamesWhenCustomerHasNoPolicy() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var namedIdentifiers = randomIdentifiers(2);
     var expectedNames =
         namedIdentifiers.stream().map(NamedIdentifier::name).collect(toUnmodifiableSet());
@@ -54,7 +54,7 @@ class IdentifierPolicyServiceTest {
 
   @Test
   void shouldReturnStoredPolicyWhenCustomerHasPolicy() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var storedPolicy = new IdentifierPolicy(Set.of(DMP));
     when(approvalRepository.findIdentifierPolicy(customerIdentifier))
         .thenReturn(Optional.of(storedPolicy));
@@ -64,7 +64,7 @@ class IdentifierPolicyServiceTest {
 
   @Test
   void shouldReturnNoDisallowedIdentifierNamesWhenAllNamesAreAllowed() {
-    var customerIdentifier = randomUUID();
+    var customerIdentifier = randomCustomerIdentifier();
     var namedIdentifier = new NamedIdentifier(DMP, randomString());
     when(approvalRepository.findIdentifierPolicy(customerIdentifier))
         .thenReturn(Optional.of(new IdentifierPolicy(Set.of(DMP))));

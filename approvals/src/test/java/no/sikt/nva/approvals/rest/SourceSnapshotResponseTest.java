@@ -9,7 +9,6 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshot;
 import static no.sikt.nva.approvals.utils.TestUtils.randomTimestamp;
 import static no.sikt.nva.approvals.utils.UriConstants.changeId;
 import static no.sikt.nva.approvals.utils.UriConstants.clientId;
-import static no.sikt.nva.approvals.utils.UriConstants.customerId;
 import static no.sikt.nva.approvals.utils.UriConstants.eventId;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
@@ -112,7 +111,7 @@ class SourceSnapshotResponseTest {
     var response = SourceSnapshotResponse.create(snapshot, API_HOST);
 
     var customer = response.wasGeneratedBy().wasAssociatedWith().actedOnBehalfOf();
-    assertThat(customer, equalTo(customerId(API_HOST, snapshot.agent().customerIdentifier())));
+    assertThat(customer, equalTo(snapshot.agent().customerIdentifier().toId(API_HOST)));
   }
 
   @Test

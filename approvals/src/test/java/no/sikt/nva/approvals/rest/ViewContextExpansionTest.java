@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.rest;
 import static no.sikt.nva.approvals.index.SourceViewGenerator.CURRENT_VIEW_VERSION;
 import static no.sikt.nva.approvals.utils.JsonLdTestUtils.APPROVAL_ONTOLOGY_NAMESPACE;
 import static no.sikt.nva.approvals.utils.JsonLdTestUtils.expandWithServedContext;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithContent;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -217,7 +218,7 @@ class ViewContextExpansionTest {
             snapshot.approvalIdentifier(),
             snapshot.identifier(),
             CURRENT_VIEW_VERSION,
-            viewGenerator(snapshot, mapping).generate(snapshot, UUID.randomUUID()),
+            viewGenerator(snapshot, mapping).generate(snapshot, randomCustomerIdentifier()),
             SAVED,
             SAVED);
     return withoutContext(fetchView(storedView));

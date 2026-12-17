@@ -13,7 +13,6 @@ import static no.sikt.nva.approvals.utils.UriConstants.CURSOR_QUERY_PARAMETER;
 import static no.sikt.nva.approvals.utils.UriConstants.approvalId;
 import static no.sikt.nva.approvals.utils.UriConstants.changeId;
 import static no.sikt.nva.approvals.utils.UriConstants.changeListId;
-import static no.sikt.nva.approvals.utils.UriConstants.customerId;
 import static no.sikt.nva.approvals.utils.UriConstants.eventId;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasItem;
@@ -22,13 +21,13 @@ import static org.hamcrest.Matchers.hasItems;
 import com.apicatalog.jsonld.JsonLdError;
 import java.io.IOException;
 import java.util.List;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.Approval;
 import no.sikt.nva.approvals.domain.ApprovalRevision;
 import no.sikt.nva.approvals.domain.ChangeList;
 import no.sikt.nva.approvals.domain.SourceChangedEventTrigger;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.utils.JsonLdTestUtils.Triple;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
 
@@ -329,8 +328,8 @@ class ChangeContextTriplesTest {
         .toString();
   }
 
-  private static String customerIri(UUID customerIdentifier) {
-    return customerId(API_HOST, customerIdentifier).toString();
+  private static String customerIri(CustomerIdentifier customerIdentifier) {
+    return customerIdentifier.toId(API_HOST).toString();
   }
 
   private static String termIri(String namespace, String localName) {

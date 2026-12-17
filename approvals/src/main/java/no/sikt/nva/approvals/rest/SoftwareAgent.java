@@ -1,15 +1,14 @@
 package no.sikt.nva.approvals.rest;
 
 import static no.sikt.nva.approvals.utils.UriConstants.clientId;
-import static no.sikt.nva.approvals.utils.UriConstants.customerId;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.net.URI;
 import java.util.Optional;
-import java.util.UUID;
 import no.sikt.nva.approvals.domain.Agent;
+import no.unit.nva.identifiers.CustomerIdentifier;
 
 @JsonTypeInfo(use = Id.NAME, property = "type")
 @JsonTypeName("SoftwareAgent")
@@ -27,9 +26,9 @@ public record SoftwareAgent(URI id, URI actedOnBehalfOf) {
         .orElse(null);
   }
 
-  private static URI constructCustomer(UUID customerIdentifier, String apiHost) {
+  private static URI constructCustomer(CustomerIdentifier customerIdentifier, String apiHost) {
     return Optional.ofNullable(customerIdentifier)
-        .map(identifier -> customerId(apiHost, identifier))
+        .map(identifier -> identifier.toId(apiHost))
         .orElse(null);
   }
 }

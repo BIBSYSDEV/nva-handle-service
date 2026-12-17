@@ -15,6 +15,7 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
 import no.sikt.nva.approvals.domain.ApprovalRevision;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import nva.commons.core.StringUtils;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
@@ -24,7 +25,7 @@ import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 public record ApprovalDao(
     UUID identifier,
     URI source,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     Instant createdDate,
     Instant modifiedDate,
     SortableIdentifier latestRevision)

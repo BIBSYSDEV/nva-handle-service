@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.UUID;
 import no.sikt.nva.approvals.events.SourceChangedEvent;
 import no.unit.nva.commons.json.JsonSerializable;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.SortableIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 
@@ -23,7 +24,7 @@ public record EventDao(
     URI source,
     URI handle,
     Instant timestamp,
-    UUID customerIdentifier,
+    CustomerIdentifier customerIdentifier,
     String clientIdentifier,
     UUID approvalIdentifier,
     Instant createdDate)

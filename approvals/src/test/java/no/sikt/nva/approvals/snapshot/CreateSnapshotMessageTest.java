@@ -3,6 +3,7 @@ package no.sikt.nva.approvals.snapshot;
 import static java.util.UUID.randomUUID;
 import static no.sikt.nva.approvals.domain.ApprovalActivity.CREATE_APPROVAL;
 import static no.sikt.nva.approvals.utils.TestUtils.randomApproval;
+import static no.sikt.nva.approvals.utils.TestUtils.randomCustomerIdentifier;
 import static no.sikt.nva.approvals.utils.TestUtils.randomHandle;
 import static no.sikt.nva.approvals.utils.TestUtils.randomRevision;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
@@ -83,7 +84,7 @@ class CreateSnapshotMessageTest {
         SortableIdentifier.next(),
         randomString(),
         randomUUID(),
-        randomUUID(),
+        randomCustomerIdentifier(),
         randomString(),
         randomHandle().value(),
         randomUri(),

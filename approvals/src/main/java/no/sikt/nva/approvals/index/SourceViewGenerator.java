@@ -10,12 +10,12 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.Map.Entry;
-import java.util.UUID;
 import java.util.function.Function;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceView;
 import no.unit.nva.commons.json.JsonUtils;
+import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.UriIdentifier;
@@ -50,7 +50,7 @@ public class SourceViewGenerator {
     this.sourceMappingResolver = sourceMappingResolver;
   }
 
-  public SourceView generate(SourceSnapshot snapshot, UUID customerIdentifier)
+  public SourceView generate(SourceSnapshot snapshot, CustomerIdentifier customerIdentifier)
       throws SourceViewGeneratorException {
     if (isMissingContent(snapshot)) {
       throw new SourceViewGeneratorException(EMPTY_CONTENT_MESSAGE);
@@ -68,7 +68,7 @@ public class SourceViewGenerator {
     return basicView(new FallbackSourceReader(document));
   }
 
-  public boolean hasMapping(SourceSnapshot snapshot, UUID customerIdentifier) {
+  public boolean hasMapping(SourceSnapshot snapshot, CustomerIdentifier customerIdentifier) {
     return sourceMappingResolver.resolve(customerIdentifier, snapshot.source()).isPresent();
   }
 
