@@ -10,4 +10,6 @@ public interface SourceViewRepository {
   Optional<StoredSourceView> find(UUID approvalIdentifier);
 
   boolean save(SourceViewUpdate update);
+
+  boolean markRemoved(SourceViewUpdate update);
 }

@@ -28,6 +28,7 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
 import no.sikt.nva.approvals.domain.SourceViewService;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.unit.nva.commons.json.JsonUtils;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
@@ -137,6 +138,7 @@ class FetchApprovalViewHandlerTest {
             mappedView.snapshotIdentifier(),
             VIEW_VERSION,
             new BasicSourceView(randomString(), randomString()),
+            ViewStatus.LIVE,
             SAVED,
             SAVED);
     when(sourceViewService.fetchStoredView(mappedView.approvalIdentifier()))
@@ -173,7 +175,13 @@ class FetchApprovalViewHandlerTest {
     var view = new BasicSourceView(randomString(), randomString());
     var storedView =
         new StoredSourceView(
-            UUID.randomUUID(), SortableIdentifier.next(), VIEW_VERSION, view, SAVED, SAVED);
+            UUID.randomUUID(),
+            SortableIdentifier.next(),
+            VIEW_VERSION,
+            view,
+            ViewStatus.LIVE,
+            SAVED,
+            SAVED);
     when(sourceViewService.fetchStoredView(storedView.approvalIdentifier()))
         .thenReturn(Optional.of(storedView));
 
@@ -206,7 +214,13 @@ class FetchApprovalViewHandlerTest {
             randomString(), randomString(), null, null, List.of(), List.of(), List.of(trialSite));
     var storedView =
         new StoredSourceView(
-            UUID.randomUUID(), SortableIdentifier.next(), VIEW_VERSION, view, SAVED, SAVED);
+            UUID.randomUUID(),
+            SortableIdentifier.next(),
+            VIEW_VERSION,
+            view,
+            ViewStatus.LIVE,
+            SAVED,
+            SAVED);
     when(sourceViewService.fetchStoredView(storedView.approvalIdentifier()))
         .thenReturn(Optional.of(storedView));
     return storedView;

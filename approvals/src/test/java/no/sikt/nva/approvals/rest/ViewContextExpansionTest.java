@@ -39,6 +39,7 @@ import no.sikt.nva.approvals.domain.SourceConfig;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.domain.SourceViewService;
 import no.sikt.nva.approvals.domain.StoredSourceView;
+import no.sikt.nva.approvals.domain.ViewStatus;
 import no.sikt.nva.approvals.index.SourceMappingResolver;
 import no.sikt.nva.approvals.index.SourceViewGenerator;
 import no.unit.nva.commons.json.JsonUtils;
@@ -220,6 +221,7 @@ class ViewContextExpansionTest {
             snapshot.identifier(),
             CURRENT_VIEW_VERSION,
             viewGenerator(snapshot, mapping).generate(snapshot, randomCustomerIdentifier()),
+            ViewStatus.LIVE,
             SAVED,
             SAVED);
     return withoutContext(fetchView(storedView));
