@@ -18,7 +18,9 @@ public record ClinicalTrialView(
     List<Status> statuses,
     List<Event> events,
     List<Sponsor> sponsors,
-    List<TrialSite> trialSites)
+    List<TrialSite> trialSites,
+    ProjectManager projectManager,
+    List<ProjectParticipant> participants)
     implements SourceView {
 
   public static final String TYPE = "ClinicalTrialView";
@@ -29,6 +31,7 @@ public record ClinicalTrialView(
     events = emptyIfNull(events);
     sponsors = emptyIfNull(sponsors);
     trialSites = emptyIfNull(trialSites);
+    participants = emptyIfNull(participants);
   }
 
   @Override
@@ -64,6 +67,27 @@ public record ClinicalTrialView(
   @JsonTypeName("Investigator")
   public record Investigator(
       Person person, String title, String firstName, String lastName, String department) {}
+
+  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = ProjectManager.class)
+  @JsonTypeName("ProjectManager")
+  public record ProjectManager(
+      Person person,
+      String firstName,
+      String lastName,
+      Organization affiliation,
+      String affiliationName) {}
+
+  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = ProjectParticipant.class)
+  @JsonTypeName("ProjectParticipant")
+  public record ProjectParticipant(
+      Person person,
+      String firstName,
+      String lastName,
+      Organization affiliation,
+      String affiliationName,
+      String position,
+      String academicDegree,
+      String projectRole) {}
 
   @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = Person.class)
   @JsonTypeName("Person")

@@ -635,7 +635,7 @@ class IndexingServiceTest {
 
   private static ClinicalTrialView clinicalTrialView() {
     return new ClinicalTrialView(
-        randomString(), randomString(), null, null, List.of(), List.of(), List.of());
+        randomString(), randomString(), null, null, List.of(), List.of(), List.of(), null, null);
   }
 
   private IndexDocument indexDocument() throws IndexDocumentGeneratorException {

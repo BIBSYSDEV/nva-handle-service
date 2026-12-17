@@ -46,6 +46,9 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
   private static final String PERSON_FIELD = "person";
   private static final String IDENTIFIER_FIELD = "identifier";
   private static final String STATUS_FIELD = "status";
+  private static final String PROJECT_MANAGER_FIELD = "projectManager";
+  private static final String PARTICIPANTS_FIELD = "participants";
+  private static final String AFFILIATION_FIELD = "affiliation";
 
   private final SourceViewService sourceViewService;
   private final String apiHost;
@@ -111,7 +114,14 @@ public class FetchApprovalViewHandler extends ApiGatewayHandler<Void, Object> {
 
   private ObjectNode withAgentIds(ObjectNode view) {
     view.path(TRIAL_SITES_FIELD).forEach(this::identifyAgentsOfTrialSite);
+    identifyAgentsOfProjectRole(view.path(PROJECT_MANAGER_FIELD));
+    view.path(PARTICIPANTS_FIELD).forEach(this::identifyAgentsOfProjectRole);
     return view;
+  }
+
+  private void identifyAgentsOfProjectRole(JsonNode projectRole) {
+    replaceIdentifierWithId(projectRole.path(PERSON_FIELD), PersonIdentifier::fromValue);
+    replaceIdentifierWithId(projectRole.path(AFFILIATION_FIELD), OrganizationIdentifier::fromValue);
   }
 
   private void identifyAgentsOfTrialSite(JsonNode trialSite) {

@@ -35,6 +35,7 @@ class SourceViewUpdateTest {
   }
 
   private static ClinicalTrialView clinicalTrialView() {
-    return new ClinicalTrialView(randomString(), randomString(), null, null, null, null, null);
+    return new ClinicalTrialView(
+        randomString(), randomString(), null, null, null, null, null, null, null);
   }
 }

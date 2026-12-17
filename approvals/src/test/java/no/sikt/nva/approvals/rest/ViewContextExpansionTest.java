@@ -121,7 +121,8 @@ class ViewContextExpansionTest {
             ontology("regionStatus"),
             ontology("event"),
             schema("sponsor"),
-            ontology("trialSite")));
+            ontology("trialSite"),
+            ontology("participant")));
   }
 
   @Test

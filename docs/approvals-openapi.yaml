@@ -1535,6 +1535,25 @@ components:
                     type: string
                   department:
                     type: string
+        projectManager:
+          allOf:
+            - $ref: "#/components/schemas/ProjectRole"
+          description: The person responsible for the whole project
+        participants:
+          type: array
+          description: The participants of the project
+          items:
+            allOf:
+              - $ref: "#/components/schemas/ProjectRole"
+              - type: object
+                properties:
+                  position:
+                    type: string
+                  academicDegree:
+                    type: string
+                  projectRole:
+                    type: string
+                    description: The role in the project as stated by the source
       example:
         "@context": https://api.nva.unit.no/approval/context/v1
         type: ClinicalTrialView
@@ -1556,6 +1575,42 @@ components:
         sponsors:
           - type: Sponsor
             name: Helse Bergen HF
+    ProjectRole:
+      type: object
+      description: A person's role in a project. Names are as stated by the source
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [ProjectManager, ProjectParticipant]
+        person:
+          type: object
+          description: Present when the person is known in Cristin
+          required: [type]
+          properties:
+            type:
+              type: string
+              enum: [Person]
+            id:
+              type: string
+              format: uri
+        firstName:
+          type: string
+        lastName:
+          type: string
+        affiliation:
+          type: object
+          description: Present when the organization is known in Cristin
+          required: [type]
+          properties:
+            type:
+              type: string
+              enum: [Organization]
+            id:
+              type: string
+              format: uri
+        affiliationName:
+          type: string
     ApprovalSearchResults:
       type: object
       description: One page of approvals matching a search
