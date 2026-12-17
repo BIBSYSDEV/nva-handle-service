@@ -25,10 +25,6 @@
     "source": {
       "@type": "@id"
     },
-    "status": {
-      "@id": "viewStatus",
-      "@type": "xsd:string"
-    },
     "handle": {
       "@type": "@id"
     },
@@ -129,7 +125,8 @@
       "@id": "BasicSourceView",
       "@context": {
         "identifier": { "@id": "schema:identifier", "@type": "xsd:string" },
-        "title": { "@id": "schema:name", "@type": "xsd:string" }
+        "title": { "@id": "schema:name", "@type": "xsd:string" },
+        "status": { "@id": "viewStatus", "@type": "xsd:string" }
       }
     },
     "Status": {
@@ -145,6 +142,7 @@
         "identifier": { "@id": "schema:identifier", "@type": "xsd:string" },
         "title": { "@id": "schema:name", "@type": "xsd:string" },
         "modified": { "@id": "schema:dateModified", "@type": "xsd:dateTime" },
+        "status": { "@id": "viewStatus", "@type": "xsd:string" },
         "statuses": { "@id": "regionStatus", "@container": "@set" },
         "region": { "@type": "xsd:string" },
         "events": { "@id": "event", "@container": "@set" },
