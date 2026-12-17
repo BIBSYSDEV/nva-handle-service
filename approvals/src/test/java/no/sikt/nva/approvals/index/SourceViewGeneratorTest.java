@@ -7,6 +7,7 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithCont
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
@@ -171,6 +172,21 @@ class SourceViewGeneratorTest {
         view.sponsors(),
         containsInAnyOrder(
             new Sponsor("Universitetet i Bergen"), new Sponsor("Universitetet i Oslo")));
+  }
+
+  @Test
+  void shouldLeaveOutSponsorOfRekApprovalWhenInstitutionHasNoName()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace("{ \"nb\": \"Universitetet i Oslo\" }", "null");
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
+
+    assertThat(view.sponsors(), contains(new Sponsor("Universitetet i Bergen")));
   }
 
   @Test
