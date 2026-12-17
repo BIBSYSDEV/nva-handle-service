@@ -23,6 +23,8 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Organization;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.ProjectManager;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.ProjectParticipant;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Sponsor;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Status;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
@@ -277,7 +279,25 @@ class DynamoDbSourceViewRepositoryTest {
                     randomString(),
                     randomString(),
                     randomString(),
-                    randomString()))));
+                    randomString()))),
+        List.of(
+            new ProjectManager(
+                new Person(new PersonIdentifier("2")),
+                randomString(),
+                randomString(),
+                randomString(),
+                new Organization(new OrganizationIdentifier("2.0.0.0")),
+                randomString()),
+            new ProjectParticipant(
+                new Person(new PersonIdentifier("3")),
+                randomString(),
+                randomString(),
+                randomString(),
+                new Organization(new OrganizationIdentifier("3.0.0.0")),
+                randomString(),
+                randomString(),
+                randomString(),
+                randomString())));
   }
 
   private SourceViewRepository repositoryAt(Instant now) {
@@ -316,6 +336,6 @@ class DynamoDbSourceViewRepositoryTest {
 
   private static ClinicalTrialView clinicalTrialView() {
     return new ClinicalTrialView(
-        randomString(), randomString(), null, null, List.of(), List.of(), List.of());
+        randomString(), randomString(), null, null, List.of(), List.of(), List.of(), null);
   }
 }

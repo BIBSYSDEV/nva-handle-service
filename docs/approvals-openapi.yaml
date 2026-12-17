@@ -1535,6 +1535,11 @@ components:
                     type: string
                   department:
                     type: string
+        participants:
+          type: array
+          description: The participants of the project, the project manager included
+          items:
+            $ref: "#/components/schemas/ProjectParticipant"
       example:
         "@context": https://api.nva.unit.no/approval/context/v1
         type: ClinicalTrialView
@@ -1556,6 +1561,53 @@ components:
         sponsors:
           - type: Sponsor
             name: Helse Bergen HF
+    ProjectParticipant:
+      type: object
+      description: A person's role in a project. Names are as stated by the source
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [ProjectManager, ProjectParticipant]
+          description: ProjectManager is the person responsible for the whole project
+        person:
+          type: object
+          description: Present when the person is known in Cristin
+          required: [type]
+          properties:
+            type:
+              type: string
+              enum: [Person]
+            id:
+              type: string
+              format: uri
+        firstName:
+          type: string
+        lastName:
+          type: string
+        fullName:
+          type: string
+          description: The whole name in one field, when the source states it that way
+        organization:
+          type: object
+          description: Present when the organization is known in Cristin
+          required: [type]
+          properties:
+            type:
+              type: string
+              enum: [Organization]
+            id:
+              type: string
+              format: uri
+        organizationName:
+          type: string
+        position:
+          type: string
+        academicDegree:
+          type: string
+        projectRole:
+          type: string
+          description: The role in the project as stated by the source
     ApprovalSearchResults:
       type: object
       description: One page of approvals matching a search

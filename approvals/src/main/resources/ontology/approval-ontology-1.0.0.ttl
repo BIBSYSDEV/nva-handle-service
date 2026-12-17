@@ -98,6 +98,15 @@
     rdfs:label "Investigator" ;
     rdfs:comment "The investigator role at a trial site, linked to the person with prov:agent. Title, names and department are as stated by the source." .
 
+:ProjectManager a rdfs:Class ;
+    rdfs:label "ProjectManager" ;
+    rdfs:subClassOf :ProjectParticipant ;
+    rdfs:comment "The role of the person responsible for the whole project, listed among the participants." .
+
+:ProjectParticipant a rdfs:Class ;
+    rdfs:label "ProjectParticipant" ;
+    rdfs:comment "The role of a participant in the project, linked to the person and the organization with prov:agent. Names, organization name, position, academic degree and project role are as stated by the source." .
+
 :Event a rdfs:Class ;
     rdfs:label "Event" ;
     rdfs:comment "An event in the life of a clinical trial. Each event is typed by the source with a class in this namespace, e.g. TrialStart, which is not declared here because the source decides the set." .
@@ -210,6 +219,35 @@
     rdfs:comment "The investigator role at the trial site" ;
     rdfs:domain :TrialSite ;
     rdfs:range :Investigator .
+
+:participant a rdf:Property ;
+    rdfs:label "participant" ;
+    rdfs:comment "A participant role of the project" ;
+    rdfs:domain :ClinicalTrialView ;
+    rdfs:range :ProjectParticipant .
+
+:organizationName a rdf:Property ;
+    rdfs:label "organizationName" ;
+    rdfs:comment "The name of the organization the participant holds the role for, as stated by the source" ;
+    rdfs:range xsd:string .
+
+:position a rdf:Property ;
+    rdfs:label "position" ;
+    rdfs:comment "The position of the participant as stated by the source" ;
+    rdfs:domain :ProjectParticipant ;
+    rdfs:range xsd:string .
+
+:academicDegree a rdf:Property ;
+    rdfs:label "academicDegree" ;
+    rdfs:comment "The academic degree of the participant as stated by the source" ;
+    rdfs:domain :ProjectParticipant ;
+    rdfs:range xsd:string .
+
+:projectRole a rdf:Property ;
+    rdfs:label "projectRole" ;
+    rdfs:comment "The role of the participant in the project as stated by the source" ;
+    rdfs:domain :ProjectParticipant ;
+    rdfs:range xsd:string .
 
 :department a rdf:Property ;
     rdfs:label "department" ;

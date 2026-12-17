@@ -20,11 +20,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.StreamSupport;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Organization;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.ProjectManager;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.ProjectParticipant;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
 import no.sikt.nva.approvals.domain.SourceViewService;
 import no.sikt.nva.approvals.domain.StoredSourceView;
@@ -40,6 +43,8 @@ import nva.commons.core.Environment;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FetchApprovalViewHandlerTest {
 
@@ -115,6 +120,27 @@ class FetchApprovalViewHandlerTest {
     assertEquals(
         "https://%s/cristin/person/%s".formatted(API_HOST, PERSON.value()),
         trialSite.at("/investigator/person/id").asText());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"ProjectManager", "ProjectParticipant"})
+  void shouldIdentifyPersonAndOrganizationOfParticipantWithUrisOfThisEnvironment(String type)
+      throws IOException {
+    var storedView = givenStoredView();
+
+    var participants = bodyOf(send(request(storedView.approvalIdentifier(), Map.of())));
+    var participant =
+        StreamSupport.stream(participants.at("/participants").spliterator(), false)
+            .filter(role -> type.equals(role.at("/type").asText()))
+            .findFirst()
+            .orElseThrow();
+
+    assertEquals(
+        "https://%s/cristin/person/%s".formatted(API_HOST, PERSON.value()),
+        participant.at("/person/id").asText());
+    assertEquals(
+        "https://%s/cristin/organization/%s".formatted(API_HOST, ORGANIZATION.value()),
+        participant.at("/organization/id").asText());
   }
 
   @Test
@@ -244,7 +270,26 @@ class FetchApprovalViewHandlerTest {
             new Investigator(new Person(PERSON), null, null, null, null));
     var view =
         new ClinicalTrialView(
-            randomString(), randomString(), null, null, List.of(), List.of(), List.of(trialSite));
+            randomString(),
+            randomString(),
+            null,
+            null,
+            List.of(),
+            List.of(),
+            List.of(trialSite),
+            List.of(
+                new ProjectManager(
+                    new Person(PERSON), null, null, null, new Organization(ORGANIZATION), null),
+                new ProjectParticipant(
+                    new Person(PERSON),
+                    null,
+                    null,
+                    null,
+                    new Organization(ORGANIZATION),
+                    null,
+                    null,
+                    null,
+                    null)));
     var storedView =
         new StoredSourceView(
             UUID.randomUUID(),

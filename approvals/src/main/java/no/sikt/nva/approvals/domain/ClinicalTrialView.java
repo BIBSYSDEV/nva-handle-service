@@ -2,6 +2,8 @@ package no.sikt.nva.approvals.domain;
 
 import static java.util.Objects.nonNull;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonSubTypes.Type;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.fasterxml.jackson.annotation.JsonTypeName;
@@ -18,7 +20,8 @@ public record ClinicalTrialView(
     List<Status> statuses,
     List<Event> events,
     List<Sponsor> sponsors,
-    List<TrialSite> trialSites)
+    List<TrialSite> trialSites,
+    List<Participant> participants)
     implements SourceView {
 
   public static final String TYPE = "ClinicalTrialView";
@@ -29,6 +32,7 @@ public record ClinicalTrialView(
     events = emptyIfNull(events);
     sponsors = emptyIfNull(sponsors);
     trialSites = emptyIfNull(trialSites);
+    participants = emptyIfNull(participants);
   }
 
   @Override
@@ -64,6 +68,33 @@ public record ClinicalTrialView(
   @JsonTypeName("Investigator")
   public record Investigator(
       Person person, String title, String firstName, String lastName, String department) {}
+
+  @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = ProjectParticipant.class)
+  @JsonSubTypes({@Type(ProjectManager.class), @Type(ProjectParticipant.class)})
+  public sealed interface Participant permits ProjectManager, ProjectParticipant {}
+
+  @JsonTypeName("ProjectManager")
+  public record ProjectManager(
+      Person person,
+      String firstName,
+      String lastName,
+      String fullName,
+      Organization organization,
+      String organizationName)
+      implements Participant {}
+
+  @JsonTypeName("ProjectParticipant")
+  public record ProjectParticipant(
+      Person person,
+      String firstName,
+      String lastName,
+      String fullName,
+      Organization organization,
+      String organizationName,
+      String position,
+      String academicDegree,
+      String projectRole)
+      implements Participant {}
 
   @JsonTypeInfo(use = Id.NAME, property = TYPE_PROPERTY, defaultImpl = Person.class)
   @JsonTypeName("Person")
