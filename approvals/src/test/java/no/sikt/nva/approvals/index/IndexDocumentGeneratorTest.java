@@ -11,7 +11,9 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -275,6 +277,24 @@ class IndexDocumentGeneratorTest {
     var indexDocument = rekGenerator.generate(snapshot, approval);
 
     assertThat(indexDocument.persons(), hasItems(new IndexDocument.Person(null, "Kari Hansen")));
+  }
+
+  @Test
+  void shouldNotIndexRekProjectManagerRoleAsOrganizationWhenRoleHasId()
+      throws IndexDocumentGeneratorException {
+    var rekGenerator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace(
+                "\"type\": \"ProjectManager\",",
+                "\"type\": \"ProjectManager\", \"id\": \"https://example.org/role/1\",");
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
+
+    var indexDocument = rekGenerator.generate(snapshot, approval);
+
+    assertThat(
+        indexDocument.organizations(), not(hasItem(new IndexDocument.Organization(null, null))));
   }
 
   @Test

@@ -6,7 +6,6 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -19,8 +18,8 @@ public record IndexFraming(
   private static final String PARSING_INDEX_DOCUMENT_MESSAGE =
       "Failed to parse IndexFraming from json";
   private static final String ORGANIZATIONS_FIELD = "organizations";
-  private static final String ID_FIELD = "id";
-  private static final String NAME_FIELD = "name";
+  private static final String TYPE_FIELD = "type";
+  private static final String ORGANIZATION_TYPE = "Organization";
 
   public IndexFraming {
     persons = Objects.nonNull(persons) ? persons : Set.of();
@@ -38,9 +37,8 @@ public record IndexFraming(
   private static JsonNode withNestedOrganizationsAsList(JsonNode framed) {
     if (framed.path(ORGANIZATIONS_FIELD) instanceof ObjectNode nestedOrganizations) {
       var organizations = JsonUtils.dtoObjectMapper.createArrayNode();
-      Stream.of(ID_FIELD, NAME_FIELD)
-          .map(nestedOrganizations::findParents)
-          .flatMap(List::stream)
+      nestedOrganizations.findParents(TYPE_FIELD).stream()
+          .filter(node -> ORGANIZATION_TYPE.equals(node.path(TYPE_FIELD).asText()))
           .distinct()
           .forEach(organizations::add);
       ((ObjectNode) framed).set(ORGANIZATIONS_FIELD, organizations);
