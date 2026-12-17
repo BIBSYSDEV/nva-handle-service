@@ -1606,6 +1606,9 @@ components:
           type: string
         lastName:
           type: string
+        fullName:
+          type: string
+          description: The whole name in one field, when the source states it that way
         affiliation:
           type: object
           description: Present when the organization is known in Cristin

@@ -158,6 +158,7 @@
         "Person": "nva:Person",
         "firstName": { "@id": "schema:givenName", "@type": "xsd:string" },
         "lastName": { "@id": "schema:familyName", "@type": "xsd:string" },
+        "fullName": { "@id": "schema:name", "@type": "xsd:string" },
         "department": { "@type": "xsd:string" },
         "projectManager": {},
         "participants": { "@id": "participant", "@container": "@set" },

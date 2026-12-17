@@ -272,10 +272,11 @@ class FetchApprovalViewHandlerTest {
             List.of(),
             List.of(trialSite),
             new ProjectManager(
-                new Person(PERSON), null, null, new Organization(ORGANIZATION), null),
+                new Person(PERSON), null, null, null, new Organization(ORGANIZATION), null),
             List.of(
                 new ProjectParticipant(
                     new Person(PERSON),
+                    null,
                     null,
                     null,
                     new Organization(ORGANIZATION),

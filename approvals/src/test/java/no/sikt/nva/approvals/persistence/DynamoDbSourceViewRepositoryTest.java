@@ -284,11 +284,13 @@ class DynamoDbSourceViewRepositoryTest {
             new Person(new PersonIdentifier("2")),
             randomString(),
             randomString(),
+            randomString(),
             new Organization(new OrganizationIdentifier("2.0.0.0")),
             randomString()),
         List.of(
             new ProjectParticipant(
                 new Person(new PersonIdentifier("3")),
+                randomString(),
                 randomString(),
                 randomString(),
                 new Organization(new OrganizationIdentifier("3.0.0.0")),

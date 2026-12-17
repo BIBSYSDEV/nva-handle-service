@@ -74,6 +74,7 @@ public record ClinicalTrialView(
       Person person,
       String firstName,
       String lastName,
+      String fullName,
       Organization affiliation,
       String affiliationName) {}
 
@@ -83,6 +84,7 @@ public record ClinicalTrialView(
       Person person,
       String firstName,
       String lastName,
+      String fullName,
       Organization affiliation,
       String affiliationName,
       String position,
