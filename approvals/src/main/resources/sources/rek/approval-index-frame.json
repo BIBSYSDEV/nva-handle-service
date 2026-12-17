@@ -1,8 +1,40 @@
 {
   "@context": {
     "@version": 1.1,
-    "@vocab": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/ontology#"
+    "@vocab": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/ontology#",
+    "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "fullName": { "@id": "schema:name", "@type": "xsd:string" },
+    "id": "@id",
+    "type": "@type",
+    "Person": "schema:Person",
+    "Organization": "schema:Organization",
+    "ResearchProject": {
+      "@id": "ResearchProject",
+      "@context": { "name": null, "title": { "@id": "schema:name", "@container": "@language" } }
+    },
+    "name": { "@id": "schema:name", "@container": "@language" },
+    "persons": { "@id": "@included", "@container": "@set" },
+    "firstName": "schema:givenName",
+    "lastName": "schema:familyName",
+    "organizations": "@nest",
+    "performingInstitution": { "@container": "@set", "@nest": "organizations" },
+    "responsibleInstitutions": { "@container": "@set", "@nest": "organizations" },
+    "projectManager": { "@container": "@set", "@nest": "organizations" },
+    "participants": { "@container": "@set", "@nest": "organizations" }
   },
   "@type": "ResearchProject",
-  "@explicit": true
+  "@explicit": true,
+  "schema:name": {},
+  "persons": { "@type": "Person", "@explicit": true, "firstName": {}, "lastName": {}, "fullName": {} },
+  "performingInstitution": { "@type": "Organization", "@embed": "@always", "@explicit": true, "schema:name": {} },
+  "responsibleInstitutions": { "@type": "Organization", "@embed": "@always", "@explicit": true, "schema:name": {} },
+  "projectManager": {
+    "@explicit": true,
+    "affiliation": { "@type": "Organization", "@embed": "@always", "@explicit": true, "schema:name": {} }
+  },
+  "participants": {
+    "@explicit": true,
+    "affiliation": { "@type": "Organization", "@embed": "@always", "@explicit": true, "schema:name": {} }
+  }
 }

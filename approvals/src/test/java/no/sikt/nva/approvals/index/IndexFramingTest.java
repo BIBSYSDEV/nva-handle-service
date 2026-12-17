@@ -41,8 +41,8 @@ class IndexFramingTest {
     assertThat(
         trial.persons(),
         containsInAnyOrder(
-            new SourcePerson(FIRST_INVESTIGATOR_ID, "Ola", "Nordmann"),
-            new SourcePerson(SECOND_INVESTIGATOR_ID, "Kari", "Nordmann")));
+            new SourcePerson(FIRST_INVESTIGATOR_ID, "Ola", "Nordmann", null),
+            new SourcePerson(SECOND_INVESTIGATOR_ID, "Kari", "Nordmann", null)));
   }
 
   @Test

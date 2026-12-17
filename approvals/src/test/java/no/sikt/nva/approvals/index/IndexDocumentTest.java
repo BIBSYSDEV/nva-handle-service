@@ -241,7 +241,7 @@ class IndexDocumentTest {
   }
 
   private static SourcePerson sourcePerson(PersonIdentifier personIdentifier) {
-    return new SourcePerson(personIdentifier.toId(HOST), randomString(), randomString());
+    return new SourcePerson(personIdentifier.toId(HOST), randomString(), randomString(), null);
   }
 
   private static SourceOrganization sourceOrganization(
