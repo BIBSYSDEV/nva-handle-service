@@ -37,6 +37,8 @@ public class SourceViewGenerator {
   private static final String NAME_FIELD = "name";
   private static final String PROJECT_MANAGER_FIELD = "projectManager";
   private static final String PARTICIPANTS_FIELD = "participants";
+  private static final String PROJECT_MANAGER_TYPE = "ProjectManager";
+  private static final String PROJECT_PARTICIPANT_TYPE = "ProjectParticipant";
   private static final String ORGANIZATION_NAME_FIELD = "organizationName";
   private static final String FIRST_NAME_FIELD = "firstName";
   private static final String LAST_NAME_FIELD = "lastName";
@@ -162,18 +164,18 @@ public class SourceViewGenerator {
     var projectManagers = view.remove(PROJECT_MANAGER_FIELD);
     if (nonNull(projectManagers)) {
       var participants = JsonUtils.dtoObjectMapper.createArrayNode();
-      addAllTo(participants, projectManagers);
-      addAllTo(participants, view.path(PARTICIPANTS_FIELD));
+      addAllTo(participants, projectManagers, PROJECT_MANAGER_TYPE);
+      addAllTo(participants, view.path(PARTICIPANTS_FIELD), PROJECT_PARTICIPANT_TYPE);
       view.set(PARTICIPANTS_FIELD, participants);
     }
     return view;
   }
 
-  private static void addAllTo(ArrayNode participants, JsonNode oneOrSeveral) {
+  private static void addAllTo(ArrayNode participants, JsonNode oneOrSeveral, String type) {
     if (oneOrSeveral instanceof ArrayNode several) {
-      participants.addAll(several);
+      several.forEach(one -> addAllTo(participants, one, type));
     } else if (oneOrSeveral instanceof ObjectNode one) {
-      participants.add(one);
+      participants.add(one.put(TYPE_FIELD, type));
     }
   }
 

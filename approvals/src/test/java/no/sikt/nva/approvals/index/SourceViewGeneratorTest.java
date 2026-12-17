@@ -252,8 +252,9 @@ class SourceViewGeneratorTest {
         (ObjectNode) JsonUtils.dtoObjectMapper.readTree(stringFromResources(Path.of(REK_FILE)));
     var project = (ObjectNode) source.get("project");
     var firstManager = project.get("projectManager");
-    var secondManager = project.putArray("projectManager").add(firstManager).addObject();
-    secondManager.put("type", "ProjectManager").putObject("person").put("familyName", "Hansen");
+    var managerWithoutType = project.putArray("projectManager").add(firstManager).addObject();
+    managerWithoutType.putObject("person").put("familyName", "Hansen");
+    ((ObjectNode) project.get("participants").get(0)).put("type", "Monitor");
 
     var view = rekViewFrom(source.toString());
 
