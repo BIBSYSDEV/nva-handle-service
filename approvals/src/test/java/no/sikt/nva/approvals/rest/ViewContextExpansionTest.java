@@ -75,6 +75,7 @@ class ViewContextExpansionTest {
       """;
   private static String viewDocument;
   private static String basicViewDocument;
+  private static String removedBasicViewDocument;
   private static String removedViewDocument;
 
   @BeforeAll
@@ -85,6 +86,7 @@ class ViewContextExpansionTest {
             CTIS_CLINICAL_TRIAL_MAPPING,
             ViewStatus.LIVE);
     basicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING, ViewStatus.LIVE);
+    removedBasicViewDocument = viewDocumentOf(UNMAPPED_SOURCE, UNKNOWN_MAPPING, ViewStatus.REMOVED);
     removedViewDocument =
         viewDocumentOf(
             stringFromResources(Path.of(CLINICAL_TRIAL_FILE)),
@@ -167,9 +169,18 @@ class ViewContextExpansionTest {
   void shouldExpandStatusOfRemovedViewAsViewStatus() throws IOException, JsonLdError {
     var view = expandWithServedContext(removedViewDocument);
 
-    assertEquals(
-        "Removed",
-        view.getJsonArray(ontology("viewStatus")).getJsonObject(0).getString(VALUE_KEYWORD));
+    assertEquals("Removed", viewStatusOf(view));
+  }
+
+  @Test
+  void shouldExpandStatusOfRemovedBasicViewAsViewStatus() throws IOException, JsonLdError {
+    var view = expandWithServedContext(removedBasicViewDocument);
+
+    assertEquals("Removed", viewStatusOf(view));
+  }
+
+  private static String viewStatusOf(JsonObject view) {
+    return firstNode(view, ontology("viewStatus")).getString(VALUE_KEYWORD);
   }
 
   @Test
