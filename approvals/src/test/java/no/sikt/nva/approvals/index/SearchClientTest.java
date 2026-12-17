@@ -9,6 +9,7 @@ import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -119,6 +120,42 @@ class SearchClientTest {
     assertEquals(
         List.of(INDEX_NAME, INDEX_NAME),
         request.operations().stream().map(operation -> operation.index().index()).toList());
+  }
+
+  @Test
+  void shouldDeleteIndexedDocument() throws IOException {
+    var document = randomIndexDocument();
+    searchClient.index(List.of(document));
+
+    searchClient.delete(Set.of(document.identifier()));
+
+    assertNull(getIndexedDocument(document.identifier()));
+  }
+
+  @Test
+  void shouldReturnIdentifiersOfDeletedDocuments() {
+    var document = randomIndexDocument();
+    searchClient.index(List.of(document));
+
+    assertEquals(Set.of(document.identifier()), searchClient.delete(Set.of(document.identifier())));
+  }
+
+  @Test
+  void shouldReturnIdentifierWhenDeletingDocumentThatIsNotIndexed() {
+    var client = searchClient(randomIndexName());
+    client.createIndex();
+    var identifier = UUID.randomUUID();
+
+    assertEquals(Set.of(identifier), client.delete(Set.of(identifier)));
+  }
+
+  @Test
+  void shouldThrowSearchClientExceptionWhenDeletingDocumentsFails() throws IOException {
+    try (var unreachableTransport = transport(UNREACHABLE_HOST)) {
+      var client = new SearchClient(new OpenSearchClient(unreachableTransport), INDEX_NAME);
+
+      assertThrows(SearchClientException.class, () -> client.delete(Set.of(UUID.randomUUID())));
+    }
   }
 
   @Test
