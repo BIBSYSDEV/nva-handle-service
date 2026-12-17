@@ -1538,6 +1538,11 @@ components:
         projectManager:
           allOf:
             - $ref: "#/components/schemas/ProjectRole"
+            - type: object
+              properties:
+                type:
+                  type: string
+                  enum: [ProjectManager]
           description: The person responsible for the whole project
         participants:
           type: array
@@ -1547,6 +1552,9 @@ components:
               - $ref: "#/components/schemas/ProjectRole"
               - type: object
                 properties:
+                  type:
+                    type: string
+                    enum: [ProjectParticipant]
                   position:
                     type: string
                   academicDegree:
