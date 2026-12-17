@@ -1,9 +1,10 @@
 package no.sikt.nva.approvals.snapshot;
 
 import java.time.Instant;
-import java.util.Optional;
+import java.util.Objects;
 import no.sikt.nva.approvals.domain.Content;
 import no.sikt.nva.approvals.domain.FetchedContent;
+import no.sikt.nva.approvals.domain.NotFoundContent;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
 import no.sikt.nva.approvals.persistence.ApprovalRepository;
 import no.sikt.nva.approvals.persistence.ChangeRepository;
@@ -14,8 +15,14 @@ import no.sikt.nva.approvals.source.SourceClientException;
 import no.sikt.nva.approvals.source.SourceResponse;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class SnapshotServiceImpl implements SnapshotService {
+
+  private static final String SOURCE_NOT_FOUND_MESSAGE =
+      "Source of approval {} was not found, storing a snapshot without content";
+  private static final Logger LOGGER = LoggerFactory.getLogger(SnapshotServiceImpl.class);
 
   private final ApprovalRepository approvalRepository;
   private final ChangeRepository changeRepository;
@@ -51,14 +58,23 @@ public class SnapshotServiceImpl implements SnapshotService {
       CreateSnapshotRequest createSnapshotRequest, Content content) {
     return changeRepository
         .findLatestSnapshot(createSnapshotRequest.approvalIdentifier())
-        .map(latestSnapshot -> !contentHash(latestSnapshot.content()).equals(contentHash(content)))
+        .map(latestSnapshot -> hasChanged(latestSnapshot, createSnapshotRequest, content))
         .orElse(true);
   }
 
-  private static Optional<String> contentHash(Content content) {
-    return content instanceof FetchedContent fetchedContent
-        ? Optional.ofNullable(fetchedContent.hash())
-        : Optional.empty();
+  private static boolean hasChanged(
+      SourceSnapshot latestSnapshot, CreateSnapshotRequest createSnapshotRequest, Content content) {
+    return !latestSnapshot.source().equals(createSnapshotRequest.source())
+        || !isSameContent(latestSnapshot.content(), content);
+  }
+
+  private static boolean isSameContent(Content storedContent, Content fetchedContent) {
+    return switch (storedContent) {
+      case NotFoundContent _ -> fetchedContent instanceof NotFoundContent;
+      case FetchedContent stored ->
+          fetchedContent instanceof FetchedContent fetched
+              && Objects.equals(stored.hash(), fetched.hash());
+    };
   }
 
   private Content fetchContent(CreateSnapshotRequest createSnapshotRequest)
@@ -67,13 +83,12 @@ public class SnapshotServiceImpl implements SnapshotService {
         .fetchSource(
             createSnapshotRequest.source(), createSnapshotRequest.agent().customerIdentifier())
         .map(SnapshotServiceImpl::toContent)
-        .orElseThrow(
-            () ->
-                new SourceClientException(
-                    "Source %s of approval %s was not found"
-                        .formatted(
-                            createSnapshotRequest.source(),
-                            createSnapshotRequest.approvalIdentifier())));
+        .orElseGet(() -> notFoundContent(createSnapshotRequest));
+  }
+
+  private static Content notFoundContent(CreateSnapshotRequest createSnapshotRequest) {
+    LOGGER.info(SOURCE_NOT_FOUND_MESSAGE, createSnapshotRequest.approvalIdentifier());
+    return new NotFoundContent();
   }
 
   private static Content toContent(SourceResponse sourceResponse) {
