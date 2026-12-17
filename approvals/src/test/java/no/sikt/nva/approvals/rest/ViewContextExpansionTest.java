@@ -100,14 +100,17 @@ class ViewContextExpansionTest {
   }
 
   @Test
-  void shouldLinkProjectManagerToPersonAndAffiliation() throws IOException, JsonLdError {
+  void shouldLinkProjectManagerToPersonAndOrganization() throws IOException, JsonLdError {
     var projectManager =
-        firstNode(expandWithServedContext(rekViewDocument), ontology("projectManager"));
-    var person = firstNode(projectManager, PROV_AGENT);
-    var affiliation = firstNode(projectManager, ontology("affiliation"));
+        firstNode(expandWithServedContext(rekViewDocument), ontology("participant"));
+    var agentTypes =
+        projectManager.getJsonArray(PROV_AGENT).stream()
+            .map(agent -> agent.asJsonObject().getJsonArray(TYPE_KEYWORD).getString(0))
+            .toList();
 
-    assertEquals(nva("Person"), person.getJsonArray(TYPE_KEYWORD).getString(0));
-    assertEquals(nva("Organization"), affiliation.getJsonArray(TYPE_KEYWORD).getString(0));
+    assertEquals(
+        ontology("ProjectManager"), projectManager.getJsonArray(TYPE_KEYWORD).getString(0));
+    assertThat(agentTypes, containsInAnyOrder(nva("Person"), nva("Organization")));
   }
 
   @Test

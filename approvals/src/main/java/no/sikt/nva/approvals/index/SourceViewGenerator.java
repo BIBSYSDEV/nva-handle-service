@@ -1,5 +1,6 @@
 package no.sikt.nva.approvals.index;
 
+import static java.util.Objects.nonNull;
 import static no.sikt.nva.approvals.index.SourceDocument.NOT_JSON_OBJECT_MESSAGE;
 import static no.sikt.nva.approvals.index.SourceFramer.contentBody;
 import static no.sikt.nva.approvals.index.SourceFramer.frame;
@@ -11,7 +12,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.Map.Entry;
-import java.util.UUID;
 import java.util.function.Function;
 import no.sikt.nva.approvals.domain.BasicSourceView;
 import no.sikt.nva.approvals.domain.SourceSnapshot;
@@ -36,11 +36,8 @@ public class SourceViewGenerator {
   private static final String SPONSORS_FIELD = "sponsors";
   private static final String NAME_FIELD = "name";
   private static final String PROJECT_MANAGER_FIELD = "projectManager";
-  private static final String SEVERAL_PROJECT_MANAGERS_MESSAGE =
-      "Approval {} has {} project managers at the source, showing the first";
   private static final String PARTICIPANTS_FIELD = "participants";
-  private static final String AFFILIATION_FIELD = "affiliation";
-  private static final String AFFILIATION_NAME_FIELD = "affiliationName";
+  private static final String ORGANIZATION_NAME_FIELD = "organizationName";
   private static final String FIRST_NAME_FIELD = "firstName";
   private static final String LAST_NAME_FIELD = "lastName";
   private static final String FULL_NAME_FIELD = "fullName";
@@ -101,7 +98,7 @@ public class SourceViewGenerator {
         .map(SourceViewGenerator::withProjectAtTopLevel)
         .map(SourceViewGenerator::withNestedSponsorsAsList)
         .map(SourceViewGenerator::withStatusesAsList)
-        .map(view -> withSingleProjectManager(view, snapshot.approvalIdentifier()))
+        .map(SourceViewGenerator::withProjectManagersAmongParticipants)
         .map(SourceViewGenerator::withAgentIdentifiers)
         .map(view -> JsonUtils.dtoObjectMapper.treeToValue(view, SourceView.class))
         .orElseThrow(
@@ -157,45 +154,56 @@ public class SourceViewGenerator {
 
   private static ObjectNode withAgentIdentifiers(ObjectNode view) {
     view.path(TRIAL_SITES_FIELD).forEach(SourceViewGenerator::identifyAgentsOfTrialSite);
-    identifyAgentsOfProjectMember(view.path(PROJECT_MANAGER_FIELD));
-    view.path(PARTICIPANTS_FIELD).forEach(SourceViewGenerator::identifyAgentsOfProjectMember);
+    view.path(PARTICIPANTS_FIELD).forEach(SourceViewGenerator::identifyAgentsOfParticipant);
     return view;
   }
 
-  private static ObjectNode withSingleProjectManager(ObjectNode view, UUID approvalIdentifier) {
-    if (view.path(PROJECT_MANAGER_FIELD) instanceof ArrayNode projectManagers) {
-      LOGGER.warn(SEVERAL_PROJECT_MANAGERS_MESSAGE, approvalIdentifier, projectManagers.size());
-      view.set(PROJECT_MANAGER_FIELD, projectManagers.path(0));
+  private static ObjectNode withProjectManagersAmongParticipants(ObjectNode view) {
+    var projectManagers = view.remove(PROJECT_MANAGER_FIELD);
+    if (nonNull(projectManagers)) {
+      var participants = JsonUtils.dtoObjectMapper.createArrayNode();
+      addAllTo(participants, projectManagers);
+      addAllTo(participants, view.path(PARTICIPANTS_FIELD));
+      view.set(PARTICIPANTS_FIELD, participants);
     }
     return view;
   }
 
-  private static void identifyAgentsOfProjectMember(JsonNode projectMember) {
-    if (projectMember instanceof ObjectNode member) {
-      moveFromAgentToMember(member, PERSON_FIELD, FIRST_NAME_FIELD, FIRST_NAME_FIELD);
-      moveFromAgentToMember(member, PERSON_FIELD, LAST_NAME_FIELD, LAST_NAME_FIELD);
-      moveFromAgentToMember(member, PERSON_FIELD, FULL_NAME_FIELD, FULL_NAME_FIELD);
-      moveFromAgentToMember(member, AFFILIATION_FIELD, NAME_FIELD, AFFILIATION_NAME_FIELD);
-      identifyAgentWithId(member, PERSON_FIELD, PersonIdentifier::fromUri);
-      identifyAgentWithId(member, AFFILIATION_FIELD, OrganizationIdentifier::fromUri);
+  private static void addAllTo(ArrayNode participants, JsonNode oneOrSeveral) {
+    if (oneOrSeveral instanceof ArrayNode several) {
+      participants.addAll(several);
+    } else if (oneOrSeveral instanceof ObjectNode one) {
+      participants.add(one);
     }
   }
 
-  private static void moveFromAgentToMember(
-      ObjectNode member, String agentField, String fieldOfAgent, String fieldOfMember) {
-    if (member.path(agentField) instanceof ObjectNode agent && agent.has(fieldOfAgent)) {
-      member.set(fieldOfMember, agent.remove(fieldOfAgent));
+  private static void identifyAgentsOfParticipant(JsonNode projectParticipant) {
+    if (projectParticipant instanceof ObjectNode participant) {
+      moveFromAgentToParticipant(participant, PERSON_FIELD, FIRST_NAME_FIELD, FIRST_NAME_FIELD);
+      moveFromAgentToParticipant(participant, PERSON_FIELD, LAST_NAME_FIELD, LAST_NAME_FIELD);
+      moveFromAgentToParticipant(participant, PERSON_FIELD, FULL_NAME_FIELD, FULL_NAME_FIELD);
+      moveFromAgentToParticipant(
+          participant, ORGANIZATION_FIELD, NAME_FIELD, ORGANIZATION_NAME_FIELD);
+      identifyAgentWithId(participant, PERSON_FIELD, PersonIdentifier::fromUri);
+      identifyAgentWithId(participant, ORGANIZATION_FIELD, OrganizationIdentifier::fromUri);
+    }
+  }
+
+  private static void moveFromAgentToParticipant(
+      ObjectNode participant, String agentField, String fieldOfAgent, String fieldOfParticipant) {
+    if (participant.path(agentField) instanceof ObjectNode agent && agent.has(fieldOfAgent)) {
+      participant.set(fieldOfParticipant, agent.remove(fieldOfAgent));
     }
   }
 
   private static void identifyAgentWithId(
-      ObjectNode member,
+      ObjectNode participant,
       String agentField,
       Function<URI, ? extends UriIdentifier<?>> toIdentifier) {
-    if (member.path(agentField).has(ID_FIELD)) {
-      identifyAgent(member, agentField, toIdentifier);
+    if (participant.path(agentField).has(ID_FIELD)) {
+      identifyAgent(participant, agentField, toIdentifier);
     } else {
-      member.remove(agentField);
+      participant.remove(agentField);
     }
   }
 

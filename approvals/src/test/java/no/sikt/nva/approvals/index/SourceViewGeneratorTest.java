@@ -225,16 +225,14 @@ class SourceViewGeneratorTest {
     var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
 
     assertEquals(
-        new ProjectManager(
-            new Person(new PersonIdentifier("23297")),
-            "Ola",
-            "Nordmann",
-            null,
-            new Organization(new OrganizationIdentifier("184.0.0.0")),
-            "Universitetet i Bergen"),
-        view.projectManager());
-    assertEquals(
         List.of(
+            new ProjectManager(
+                new Person(new PersonIdentifier("23297")),
+                "Ola",
+                "Nordmann",
+                null,
+                new Organization(new OrganizationIdentifier("184.0.0.0")),
+                "Universitetet i Bergen"),
             new ProjectParticipant(
                 null,
                 "Kari",
@@ -249,26 +247,23 @@ class SourceViewGeneratorTest {
   }
 
   @Test
-  void shouldCreateViewWithOneProjectManagerWhenSourceHasSeveral() throws Exception {
+  void shouldListEveryProjectManagerBeforeTheParticipantsWhenSourceHasSeveral() throws Exception {
     var source =
         (ObjectNode) JsonUtils.dtoObjectMapper.readTree(stringFromResources(Path.of(REK_FILE)));
     var project = (ObjectNode) source.get("project");
     var firstManager = project.get("projectManager");
-    project
-        .putArray("projectManager")
-        .add(firstManager)
-        .addObject()
-        .putObject("person")
-        .put("familyName", "Hansen");
+    var secondManager = project.putArray("projectManager").add(firstManager).addObject();
+    secondManager.put("type", "ProjectManager").putObject("person").put("familyName", "Hansen");
 
     var view = rekViewFrom(source.toString());
 
-    assertEquals("Test av behandling i et testprosjekt", view.title());
-    assertEquals("Nordmann", view.projectManager().lastName());
+    assertEquals(
+        List.of(ProjectManager.class, ProjectManager.class, ProjectParticipant.class),
+        view.participants().stream().map(Object::getClass).toList());
   }
 
   @Test
-  void shouldKeepNamesOfProjectMemberWhenPersonIsNotCristinUriAndAffiliationHasNoId()
+  void shouldKeepNamesOfParticipantWhenPersonIsNotCristinUriAndOrganizationHasNoId()
       throws SourceViewGeneratorException {
     var body =
         stringFromResources(Path.of(REK_FILE))
@@ -285,10 +280,10 @@ class SourceViewGeneratorTest {
             null,
             new Organization(new OrganizationIdentifier("184.0.0.0")),
             "Universitetet i Bergen"),
-        view.projectManager());
-    var participant = view.participants().getFirst();
-    assertEquals("UiT Norges arktiske universitet", participant.affiliationName());
-    assertNull(participant.affiliation());
+        view.participants().getFirst());
+    var participant = (ProjectParticipant) view.participants().getLast();
+    assertEquals("UiT Norges arktiske universitet", participant.organizationName());
+    assertNull(participant.organization());
   }
 
   @Test
@@ -301,9 +296,11 @@ class SourceViewGeneratorTest {
 
     var view = rekViewFrom(body);
 
-    assertEquals(view.projectManager().person(), view.participants().getFirst().person());
-    assertEquals("Kari", view.projectManager().firstName());
-    assertEquals("Kari", view.participants().getFirst().firstName());
+    var projectManager = (ProjectManager) view.participants().getFirst();
+    var participant = (ProjectParticipant) view.participants().getLast();
+    assertEquals(projectManager.person(), participant.person());
+    assertEquals("Kari", projectManager.firstName());
+    assertEquals("Kari", participant.firstName());
   }
 
   @Test

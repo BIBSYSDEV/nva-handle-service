@@ -23,6 +23,7 @@
     "Person": "schema:Person",
     "Organization": "schema:Organization",
     "participants": { "@container": "@set" },
+    "organization": "rek:affiliation",
     "firstName": "schema:givenName",
     "lastName": "schema:familyName",
     "fullName": { "@id": "schema:name", "@type": "xsd:string" },
@@ -44,12 +45,12 @@
     "projectManager": {
       "@explicit": true,
       "person": { "@embed": "@always", "@explicit": true, "firstName": {}, "lastName": {}, "fullName": {} },
-      "affiliation": { "@embed": "@always", "@explicit": true, "schema:name": {} }
+      "organization": { "@embed": "@always", "@explicit": true, "schema:name": {} }
     },
     "participants": {
       "@explicit": true,
       "person": { "@embed": "@always", "@explicit": true, "firstName": {}, "lastName": {}, "fullName": {} },
-      "affiliation": { "@embed": "@always", "@explicit": true, "schema:name": {} },
+      "organization": { "@embed": "@always", "@explicit": true, "schema:name": {} },
       "position": {},
       "academicDegree": {},
       "projectRole": {}
