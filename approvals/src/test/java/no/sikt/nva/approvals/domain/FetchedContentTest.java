@@ -6,7 +6,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 import org.junit.jupiter.api.Test;
 
-class ContentTest {
+class FetchedContentTest {
 
   private static final String BODY = "hello";
   private static final String SHA_256_OF_BODY =
@@ -14,7 +14,7 @@ class ContentTest {
 
   @Test
   void shouldStoreSha256HexOfBodyAsContentHash() {
-    var content = Content.create(randomString(), BODY);
+    var content = FetchedContent.create(randomString(), BODY);
 
     assertThat(content.hash(), equalTo(SHA_256_OF_BODY));
   }
