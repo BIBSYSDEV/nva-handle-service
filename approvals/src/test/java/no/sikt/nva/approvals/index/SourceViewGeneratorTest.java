@@ -7,9 +7,11 @@ import static no.sikt.nva.approvals.utils.TestUtils.randomSourceSnapshotWithCont
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,6 +31,7 @@ import no.sikt.nva.approvals.domain.ClinicalTrialView.Event;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Investigator;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Organization;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Person;
+import no.sikt.nva.approvals.domain.ClinicalTrialView.Sponsor;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.Status;
 import no.sikt.nva.approvals.domain.ClinicalTrialView.TrialSite;
 import no.sikt.nva.approvals.domain.FetchedContent;
@@ -152,6 +155,56 @@ class SourceViewGeneratorTest {
     assertEquals("123456", view.identifier());
     assertEquals("2026-06-26T13:18:54+02:00", view.modified());
     assertEquals(List.of(new Status("norway", "Active")), view.statuses());
+  }
+
+  @Test
+  void shouldCreateViewWithTitleAndPerformingAndResponsibleInstitutionsOnceAsSponsorsOfRekApproval()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+    var snapshot = randomSourceSnapshotWithContent(content);
+
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
+
+    assertEquals("Test av behandling i et testprosjekt", view.title());
+    assertThat(
+        view.sponsors(),
+        containsInAnyOrder(
+            new Sponsor("Universitetet i Bergen"), new Sponsor("Universitetet i Oslo")));
+  }
+
+  @Test
+  void shouldLeaveOutSponsorOfRekApprovalWhenInstitutionHasNoName()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace("{ \"nb\": \"Universitetet i Oslo\" }", "null");
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
+
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
+
+    assertThat(view.sponsors(), contains(new Sponsor("Universitetet i Bergen")));
+  }
+
+  @Test
+  void shouldCreateViewWithTitleAndSponsorOfRekApprovalWhenNotNamedInBokmal()
+      throws SourceViewGeneratorException {
+    var rekGenerator =
+        new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace(
+                "{ \"nb\": \"Test av behandling i et testprosjekt\" }", "{ \"en\": \"Trial\" }")
+            .replace("{ \"nb\": \"Universitetet i Oslo\" }", "\"University of Oslo\"");
+    var snapshot = randomSourceSnapshotWithContent(FetchedContent.create(JSON_LD_MEDIA_TYPE, body));
+
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
+
+    assertEquals("Trial", view.title());
+    assertThat(view.sponsors(), hasItem(new Sponsor("University of Oslo")));
   }
 
   @Test
