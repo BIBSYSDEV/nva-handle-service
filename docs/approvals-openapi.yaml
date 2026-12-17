@@ -1398,7 +1398,7 @@ components:
         wasDerivedFrom:
           type: string
           format: uri
-          description: URI of the source snapshot the view was built from, a change of the approval
+          description: URI of the change that last determined this view, a change of the approval
         status:
           type: string
           enum: [Removed]
