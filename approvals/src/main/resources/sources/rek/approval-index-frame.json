@@ -3,6 +3,8 @@
     "@version": 1.1,
     "@vocab": "https://utvikling.rek.insights.no/rest/public/endpoints/nva-context/ontology#",
     "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "fullName": { "@id": "schema:name", "@type": "xsd:string" },
     "id": "@id",
     "type": "@type",
     "Person": "schema:Person",
@@ -24,7 +26,7 @@
   "@type": "ResearchProject",
   "@explicit": true,
   "schema:name": {},
-  "persons": { "@type": "Person", "@explicit": true, "firstName": {}, "lastName": {} },
+  "persons": { "@type": "Person", "@explicit": true, "firstName": {}, "lastName": {}, "fullName": {} },
   "performingInstitution": { "@type": "Organization", "@embed": "@always", "@explicit": true, "schema:name": {} },
   "responsibleInstitutions": { "@type": "Organization", "@embed": "@always", "@explicit": true, "schema:name": {} },
   "projectManager": {

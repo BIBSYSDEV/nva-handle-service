@@ -32,6 +32,16 @@ class IndexDocumentGeneratorTest {
   private static final String CLINICAL_TRIAL_FILE = "clinical-trial.json";
   private static final String REK_FILE = "rek-approval.json";
   private static final String OLA_ID = "https://api.test.nva.aws.unit.no/cristin/person/23297";
+  private static final String UIO_ID =
+      "https://api.test.nva.aws.unit.no/cristin/organization/185.0.0.0";
+  private static final String REK_ORGANIZATION_ID =
+      "https://utvikling.rek.insights.no/rest/public/endpoints/nva/organization/185";
+  private static final String KARI_WITH_ALL_NAMES =
+      """
+      "fullName": "Kari Nordmann",
+                "givenName": "Kari",
+                "familyName": "Nordmann"\
+      """;
   private static final String CLINICAL_TRIAL_TITLE = "METIMMOX-2: Test Clinical Trial";
   private static final String FIRST_INVESTIGATOR_ID = "23297";
   private static final String SECOND_INVESTIGATOR_ID = "23298";
@@ -223,6 +233,36 @@ class IndexDocumentGeneratorTest {
 
     assertThat(indexDocument.organizations(), hasItems(organization("185.0.0.0", null)));
     assertThat(indexDocument.persons(), hasItems(new IndexDocument.Person(null, "Nordmann")));
+  }
+
+  @Test
+  void shouldIndexRekOrganizationByNameOnlyWhenIdIsNotCristinUri()
+      throws IndexDocumentGeneratorException {
+    var rekGenerator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body = stringFromResources(Path.of(REK_FILE)).replace(UIO_ID, REK_ORGANIZATION_ID);
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var indexDocument = rekGenerator.generate(snapshot, approval);
+
+    assertThat(
+        indexDocument.organizations(),
+        hasItems(new IndexDocument.Organization(null, "Universitetet i Oslo")));
+  }
+
+  @Test
+  void shouldIndexRekPersonByFullNameWhenGivenAndFamilyNameAreMissing()
+      throws IndexDocumentGeneratorException {
+    var rekGenerator =
+        new IndexDocumentGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
+    var body =
+        stringFromResources(Path.of(REK_FILE))
+            .replace(KARI_WITH_ALL_NAMES, "\"fullName\": \"Kari Hansen\"");
+    var snapshot = randomSourceSnapshotWithContent(Content.create(JSON_LD_MEDIA_TYPE, body));
+
+    var indexDocument = rekGenerator.generate(snapshot, approval);
+
+    assertThat(indexDocument.persons(), hasItems(new IndexDocument.Person(null, "Kari Hansen")));
   }
 
   private static IndexDocument.Organization organization(String identifier, String name) {

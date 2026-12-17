@@ -1,6 +1,9 @@
 package no.sikt.nva.approvals.index;
 
+import static nva.commons.core.attempt.Try.attempt;
+
 import com.fasterxml.jackson.annotation.JsonTypeName;
+import java.net.URI;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -95,10 +98,8 @@ public record IndexDocument(
   }
 
   private static Organization toOrganization(SourceOrganization organization) {
-    return Optional.ofNullable(organization.id())
-        .map(OrganizationIdentifier::fromUri)
-        .map(id -> new Organization(id, organization.name()))
-        .orElse(new Organization(null, organization.name()));
+    return new Organization(
+        cristinIdentifier(organization.id(), OrganizationIdentifier::fromUri), organization.name());
   }
 
   private static Set<Person> getPersons(IndexFraming source) {
@@ -106,10 +107,13 @@ public record IndexDocument(
   }
 
   private static Person toPerson(SourcePerson person) {
-    return Optional.ofNullable(person.id())
-        .map(PersonIdentifier::fromUri)
-        .map(id -> new Person(id, person.name()))
-        .orElse(new Person(null, person.name()));
+    return new Person(cristinIdentifier(person.id(), PersonIdentifier::fromUri), person.name());
+  }
+
+  private static <T> T cristinIdentifier(URI id, Function<URI, T> toIdentifier) {
+    return Optional.ofNullable(id)
+        .flatMap(uri -> attempt(() -> toIdentifier.apply(uri)).toOptional())
+        .orElse(null);
   }
 
   record Person(PersonIdentifier id, String name) {}

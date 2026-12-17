@@ -23,7 +23,8 @@ final class SourceFramer {
 
   private static final String CONTEXT_KEYWORD = "@context";
   private static final String GRAPH_KEYWORD = "@graph";
-  private static final List<String> TEXT_FIELDS = List.of("title", "name", "firstName", "lastName");
+  private static final List<String> TEXT_FIELDS =
+      List.of("title", "name", "firstName", "lastName", "fullName");
   private static final List<String> LANGUAGES_BY_PREFERENCE = List.of("nb", "nn", "en");
 
   private SourceFramer() {}

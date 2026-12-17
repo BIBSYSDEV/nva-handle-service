@@ -43,12 +43,19 @@ public record IndexFraming(
     return framed;
   }
 
-  public record SourcePerson(@JsonAlias("nvaPersonId") URI id, String firstName, String lastName) {
+  public record SourcePerson(
+      @JsonAlias("nvaPersonId") URI id, String firstName, String lastName, String fullName) {
+
+    public SourcePerson(URI id, String firstName, String lastName) {
+      this(id, firstName, lastName, null);
+    }
 
     public String name() {
-      return Stream.of(firstName, lastName)
-          .filter(StringUtils::isNotBlank)
-          .collect(Collectors.joining(" "));
+      var nameFromParts =
+          Stream.of(firstName, lastName)
+              .filter(StringUtils::isNotBlank)
+              .collect(Collectors.joining(" "));
+      return StringUtils.isNotBlank(nameFromParts) ? nameFromParts : fullName;
     }
   }
 
