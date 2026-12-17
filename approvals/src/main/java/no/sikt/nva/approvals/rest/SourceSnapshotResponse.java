@@ -38,7 +38,7 @@ public record SourceSnapshotResponse(
         snapshot.source(),
         snapshot.createdDate(),
         content.map(FetchedContent::type).orElse(null),
-        new Checksum(CHECKSUM_ALGORITHM, content.map(FetchedContent::hash).orElse(null)),
+        content.map(FetchedContent::hash).map(SourceSnapshotResponse::checksum).orElse(null),
         activity(snapshot, apiHost));
   }
 
@@ -46,6 +46,10 @@ public record SourceSnapshotResponse(
   public ChangeResponse withContext(URI context) {
     return new SourceSnapshotResponse(
         context, id, specializationOf, generatedAtTime, mediaType, checksum, wasGeneratedBy);
+  }
+
+  private static Checksum checksum(String contentHash) {
+    return new Checksum(CHECKSUM_ALGORITHM, contentHash);
   }
 
   private static Activity activity(SourceSnapshot snapshot, String apiHost) {

@@ -81,8 +81,29 @@ public class IndexingService {
   }
 
   public IndexingResult index(Collection<UUID> approvalIdentifiers) {
-    var indexed = indexDocuments(createIndexDocuments(approvalIdentifiers));
-    return new IndexingResult(indexed, failed(approvalIdentifiers, indexed));
+    var withoutContent =
+        approvalIdentifiers.stream().filter(this::hasNoSourceContent).collect(toSet());
+    var indexable = approvalIdentifiers.stream().filter(not(withoutContent::contains)).toList();
+    var indexed = indexDocuments(createIndexDocuments(indexable));
+    var handled = handled(approvalIdentifiers, indexed, withoutContent);
+    return new IndexingResult(handled, failed(approvalIdentifiers, handled));
+  }
+
+  private boolean hasNoSourceContent(UUID approvalIdentifier) {
+    return attempt(
+            () ->
+                changeRepository
+                    .findLatestSnapshot(approvalIdentifier)
+                    .filter(snapshot -> snapshot.fetchedContent().isEmpty())
+                    .isPresent())
+        .orElse(failure -> false);
+  }
+
+  private static Set<UUID> handled(
+      Collection<UUID> approvalIdentifiers, Set<UUID> indexed, Set<UUID> withoutContent) {
+    return approvalIdentifiers.stream()
+        .filter(identifier -> indexed.contains(identifier) || withoutContent.contains(identifier))
+        .collect(toSet());
   }
 
   private List<IndexDocument> createIndexDocuments(Collection<UUID> approvalIdentifiers) {

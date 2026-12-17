@@ -32,6 +32,7 @@ import org.apache.hc.core5.http.HttpHeaders;
 
 public class FetchApprovalSourceHandler extends ApiGatewayHandler<Void, String> {
 
+  private static final String UNKNOWN_MEDIA_TYPE = "application/octet-stream";
   private static final String SOURCE_NOT_FOUND_MESSAGE =
       "No source document is recorded for the approval";
   private static final String CHANGE_SOURCE_NOT_FOUND_MESSAGE =
@@ -106,12 +107,14 @@ public class FetchApprovalSourceHandler extends ApiGatewayHandler<Void, String> 
       throws ApiGatewayException {
     return attempt(lookup::get)
         .orElseThrow(failure -> toApiGatewayException(failure.getException()))
+        .filter(snapshot -> snapshot.fetchedContent().map(FetchedContent::body).isPresent())
         .orElseThrow(() -> new NotFoundException(notFoundMessage));
   }
 
   private static Map<String, String> representationHeaders(
       SourceSnapshot snapshot, String entityTag) {
-    var contentType = snapshot.fetchedContent().map(FetchedContent::type).orElse(null);
+    var contentType =
+        snapshot.fetchedContent().map(FetchedContent::type).orElse(UNKNOWN_MEDIA_TYPE);
     return Map.of(HttpHeaders.CONTENT_TYPE, contentType, HttpHeaders.ETAG, entityTag);
   }
 }
