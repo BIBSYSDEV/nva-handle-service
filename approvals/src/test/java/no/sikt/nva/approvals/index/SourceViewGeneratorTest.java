@@ -163,7 +163,7 @@ class SourceViewGeneratorTest {
     var content = Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
     var snapshot = randomSourceSnapshotWithContent(content);
 
-    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, UUID.randomUUID());
+    var view = (ClinicalTrialView) rekGenerator.generate(snapshot, randomCustomerIdentifier());
 
     assertEquals("Test av behandling i et testprosjekt", view.title());
     assertThat(
