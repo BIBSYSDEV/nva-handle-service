@@ -142,7 +142,7 @@ class SourceViewGeneratorTest {
       throws SourceViewGeneratorException {
     var rekGenerator =
         new SourceViewGenerator((customer, source) -> SourceMappings.named(REK_APPROVAL));
-    var content = Content.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
+    var content = FetchedContent.create(JSON_LD_MEDIA_TYPE, stringFromResources(Path.of(REK_FILE)));
     var snapshot = randomSourceSnapshotWithContent(content);
 
     var view =
