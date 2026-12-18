@@ -17,5 +17,7 @@ public interface ChangeRepository {
 
   Optional<SourceSnapshot> findLatestSnapshot(UUID approvalIdentifier);
 
+  Optional<SourceSnapshot> findLatestSnapshotConsistently(UUID approvalIdentifier);
+
   Optional<ApprovalRevision> findLatestRevision(UUID approvalIdentifier);
 }

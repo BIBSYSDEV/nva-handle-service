@@ -57,7 +57,7 @@ public class SnapshotServiceImpl implements SnapshotService {
   private boolean hasChangedSinceLatestSnapshot(
       CreateSnapshotRequest createSnapshotRequest, Content content) {
     return changeRepository
-        .findLatestSnapshot(createSnapshotRequest.approvalIdentifier())
+        .findLatestSnapshotConsistently(createSnapshotRequest.approvalIdentifier())
         .map(latestSnapshot -> hasChanged(latestSnapshot, createSnapshotRequest, content))
         .orElse(true);
   }
