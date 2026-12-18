@@ -66,16 +66,13 @@ public class DynamoDbChangeRepository implements ChangeRepository {
 
   @Override
   public Optional<SourceSnapshot> findLatestSnapshot(UUID approvalIdentifier) {
-    return table
-        .query(request(approvalIdentifier, CHANGE_PAGE_SIZE).consistentRead(true).build())
-        .items()
-        .stream()
-        .map(EnhancedDocument::toJson)
-        .map(ChangeDao::fromJson)
-        .filter(SourceSnapshotDao.class::isInstance)
-        .map(SourceSnapshotDao.class::cast)
-        .map(SourceSnapshotDao::toChange)
-        .findFirst();
+    return findLatestSnapshot(request(approvalIdentifier, CHANGE_PAGE_SIZE).build());
+  }
+
+  @Override
+  public Optional<SourceSnapshot> findLatestSnapshotConsistently(UUID approvalIdentifier) {
+    return findLatestSnapshot(
+        request(approvalIdentifier, CHANGE_PAGE_SIZE).consistentRead(true).build());
   }
 
   @Override
@@ -86,6 +83,16 @@ public class DynamoDbChangeRepository implements ChangeRepository {
         .filter(ApprovalRevisionDao.class::isInstance)
         .map(ApprovalRevisionDao.class::cast)
         .map(ApprovalRevisionDao::toChange)
+        .findFirst();
+  }
+
+  private Optional<SourceSnapshot> findLatestSnapshot(QueryEnhancedRequest request) {
+    return table.query(request).items().stream()
+        .map(EnhancedDocument::toJson)
+        .map(ChangeDao::fromJson)
+        .filter(SourceSnapshotDao.class::isInstance)
+        .map(SourceSnapshotDao.class::cast)
+        .map(SourceSnapshotDao::toChange)
         .findFirst();
   }
 

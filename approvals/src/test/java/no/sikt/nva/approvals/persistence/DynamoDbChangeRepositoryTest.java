@@ -220,6 +220,18 @@ class DynamoDbChangeRepositoryTest {
   }
 
   @Test
+  void shouldReturnLatestSnapshotWhenReadConsistently() {
+    var approval = randomApproval(randomHandle());
+    var snapshot = randomSourceSnapshot(approval.identifier());
+    approvalRepository.save(snapshot);
+    saveApproval(approval);
+
+    var latestSnapshot = changeRepository.findLatestSnapshotConsistently(approval.identifier());
+
+    assertThat(latestSnapshot, equalTo(Optional.of(snapshot)));
+  }
+
+  @Test
   void shouldReturnNoLatestSnapshotWhenApprovalHasNoSnapshot() {
     var approval = randomApproval(randomHandle());
     saveApproval(approval);

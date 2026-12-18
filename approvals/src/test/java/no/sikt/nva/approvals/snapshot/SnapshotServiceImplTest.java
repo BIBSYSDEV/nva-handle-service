@@ -66,7 +66,7 @@ class SnapshotServiceImplTest {
     var sourceResponse = new SourceResponse(randomString(), content.body());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.of(sourceResponse));
-    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+    when(changeRepository.findLatestSnapshotConsistently(sourceChange.approvalIdentifier()))
         .thenReturn(Optional.of(latestSnapshot));
 
     snapshotService.createSnapshot(sourceChange);
@@ -81,7 +81,7 @@ class SnapshotServiceImplTest {
     var sourceResponse = new SourceResponse(randomString(), randomString());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.of(sourceResponse));
-    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+    when(changeRepository.findLatestSnapshotConsistently(sourceChange.approvalIdentifier()))
         .thenReturn(Optional.of(randomSourceSnapshot(sourceChange.approvalIdentifier())));
 
     snapshotService.createSnapshot(sourceChange);
@@ -137,7 +137,7 @@ class SnapshotServiceImplTest {
         SourceSnapshot.create(sourceChange, new NotFoundContent(), randomTimestamp());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.empty());
-    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+    when(changeRepository.findLatestSnapshotConsistently(sourceChange.approvalIdentifier()))
         .thenReturn(Optional.of(latestSnapshot));
 
     snapshotService.createSnapshot(sourceChange);
@@ -151,7 +151,7 @@ class SnapshotServiceImplTest {
     var latestSnapshot = SourceSnapshot.create(sourceChange, storedContent, randomTimestamp());
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.empty());
-    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+    when(changeRepository.findLatestSnapshotConsistently(sourceChange.approvalIdentifier()))
         .thenReturn(Optional.of(latestSnapshot));
   }
 
@@ -161,7 +161,7 @@ class SnapshotServiceImplTest {
     var sourceChange = randomSourceChange();
     when(sourceClient.fetchSource(sourceChange.source(), sourceChange.agent().customerIdentifier()))
         .thenReturn(Optional.empty());
-    when(changeRepository.findLatestSnapshot(sourceChange.approvalIdentifier()))
+    when(changeRepository.findLatestSnapshotConsistently(sourceChange.approvalIdentifier()))
         .thenReturn(Optional.of(randomSourceSnapshotWithContent(new NotFoundContent())));
 
     snapshotService.createSnapshot(sourceChange);
