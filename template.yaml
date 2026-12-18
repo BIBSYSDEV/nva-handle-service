@@ -165,6 +165,8 @@ Resources:
   CreateSnapshotQueue:
     Type: AWS::SQS::Queue
     Properties:
+      FifoQueue: true
+      ContentBasedDeduplication: true
       VisibilityTimeout: 360
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt CreateSnapshotDlq.Arn
@@ -173,6 +175,7 @@ Resources:
   CreateSnapshotDlq:
     Type: AWS::SQS::Queue
     Properties:
+      FifoQueue: true
       MessageRetentionPeriod: 1209600
 
   BatchJobQueue:
@@ -415,6 +418,8 @@ Resources:
       Targets:
         - Id: CreateSnapshotQueue
           Arn: !GetAtt CreateSnapshotQueue.Arn
+          SqsParameters:
+            MessageGroupId: $.detail.dynamodb.NewImage.approvalIdentifier.S
           DeadLetterConfig:
             Arn: !GetAtt ApprovalsStreamDlq.Arn
           InputTransformer:
@@ -444,6 +449,8 @@ Resources:
       Targets:
         - Id: CreateSnapshotQueue
           Arn: !GetAtt CreateSnapshotQueue.Arn
+          SqsParameters:
+            MessageGroupId: $.detail.dynamodb.NewImage.approvalIdentifier.S
           DeadLetterConfig:
             Arn: !GetAtt ApprovalsStreamDlq.Arn
           InputTransformer:
