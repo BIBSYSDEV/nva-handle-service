@@ -55,10 +55,9 @@ class IdentifierAuthorizerTest {
     when(identifierPolicyService.getIdentifierPolicy(any()))
         .thenReturn(new IdentifierPolicy(Set.of(REK), List.of(sourceConfig)));
 
-    assertDoesNotThrow(
-        () ->
-            identifierAuthorizer.authorizeIdentifiersAndSource(
-                requestInfo, List.of(namedIdentifier), sourceConfig.baseUri()));
+    assertDoesNotThrow(() ->
+        identifierAuthorizer.authorizeIdentifiersAndSource(
+            requestInfo, List.of(namedIdentifier), sourceConfig.baseUri()));
   }
 
   @Test
@@ -114,10 +113,9 @@ class IdentifierAuthorizerTest {
   void shouldNotCheckPolicyWhenClientIsInternalBackend() throws Exception {
     var requestInfo = requestInfo(BACKEND_SCOPE, customerUri(randomCustomerIdentifier()));
 
-    assertDoesNotThrow(
-        () ->
-            identifierAuthorizer.authorizeIdentifiersAndSource(
-                requestInfo, randomIdentifiers(), randomUri()));
+    assertDoesNotThrow(() ->
+        identifierAuthorizer.authorizeIdentifiersAndSource(
+            requestInfo, randomIdentifiers(), randomUri()));
 
     verifyNoInteractions(identifierPolicyService);
   }

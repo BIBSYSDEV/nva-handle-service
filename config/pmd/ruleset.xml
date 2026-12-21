@@ -44,6 +44,10 @@
     <exclude name="UseExplicitTypes"/>
     <exclude name="ConfusingTernary"/>
 
+    <!-- PMD documents this rule as controversial. It wants all locals declared at the start of
+         a block without initialization, which conflicts with our use of var. -->
+    <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock"/>
+
 
     <!-- This rule does not allow us the following:
             private static final Logger logger=...

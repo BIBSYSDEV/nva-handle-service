@@ -113,11 +113,10 @@ public class DynamoDbApprovalSourceRepository implements ApprovalSourceRepositor
 
   private static List<List<Key>> splitToChunks(List<Key> keys) {
     return IntStream.range(0, (keys.size() + BATCH_GET_ITEM_LIMIT - 1) / BATCH_GET_ITEM_LIMIT)
-        .mapToObj(
-            chunk ->
-                keys.subList(
-                    chunk * BATCH_GET_ITEM_LIMIT,
-                    Math.min((chunk + 1) * BATCH_GET_ITEM_LIMIT, keys.size())))
+        .mapToObj(chunk ->
+            keys.subList(
+                chunk * BATCH_GET_ITEM_LIMIT,
+                Math.min((chunk + 1) * BATCH_GET_ITEM_LIMIT, keys.size())))
         .toList();
   }
 }

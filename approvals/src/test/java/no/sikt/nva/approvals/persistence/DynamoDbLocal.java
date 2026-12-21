@@ -42,13 +42,12 @@ public record DynamoDbLocal(DynamoDbClient client) {
     var scanResponse = client.scan(ScanRequest.builder().tableName(table).build());
     scanResponse
         .items()
-        .forEach(
-            item -> {
-              var key = new HashMap<String, AttributeValue>();
-              key.put(PK0, item.get(PK0));
-              key.put(SK0, item.get(SK0));
-              client.deleteItem(DeleteItemRequest.builder().tableName(table).key(key).build());
-            });
+        .forEach(item -> {
+          var key = new HashMap<String, AttributeValue>();
+          key.put(PK0, item.get(PK0));
+          key.put(SK0, item.get(SK0));
+          client.deleteItem(DeleteItemRequest.builder().tableName(table).key(key).build());
+        });
   }
 
   private static void createTableIfNotExists(DynamoDbClient client, String table) {

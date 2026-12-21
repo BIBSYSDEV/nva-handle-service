@@ -61,9 +61,8 @@ public record IndexDocument(
             persons.stream()
                 .flatMap(person -> Stream.of(getIdentifier(person.id()), person.name())),
             organizations.stream()
-                .flatMap(
-                    organization ->
-                        Stream.of(getIdentifier(organization.id()), organization.name())),
+                .flatMap(organization ->
+                    Stream.of(getIdentifier(organization.id()), organization.name())),
             identifiers.stream()
                 .flatMap(
                     namedIdentifier -> Stream.of(namedIdentifier.name(), namedIdentifier.value())))

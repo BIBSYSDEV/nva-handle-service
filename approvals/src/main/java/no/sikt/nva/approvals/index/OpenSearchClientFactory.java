@@ -32,11 +32,10 @@ final class OpenSearchClientFactory {
     var transport =
         ApacheHttpClient5TransportBuilder.builder(HttpHost.create(apiHost))
             .setMapper(new JacksonJsonpMapper())
-            .setHttpClientConfigCallback(
-                builder ->
-                    builder
-                        .disableContentCompression()
-                        .addRequestInterceptorFirst(authorizationInterceptor(environment)))
+            .setHttpClientConfigCallback(builder ->
+                builder
+                    .disableContentCompression()
+                    .addRequestInterceptorFirst(authorizationInterceptor(environment)))
             .build();
     return new OpenSearchClient(transport);
   }

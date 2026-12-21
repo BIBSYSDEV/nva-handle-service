@@ -36,10 +36,9 @@ final class SchemaOrgReader {
   private static final String VALUE_KEYWORD = "@value";
   private static final String NOT_SCHEMA_ORG_MESSAGE = "Only the schema.org context is loaded: %s";
   private static final Document SCHEMA_ORG_CONTEXT =
-      attempt(
-              () ->
-                  JsonDocument.of(
-                      new StringReader("{\"@context\": {\"@vocab\": \"https://schema.org/\"}}")))
+      attempt(() ->
+              JsonDocument.of(
+                  new StringReader("{\"@context\": {\"@vocab\": \"https://schema.org/\"}}")))
           .orElseThrow();
 
   private SchemaOrgReader() {}
@@ -66,11 +65,10 @@ final class SchemaOrgReader {
   }
 
   private static Optional<JsonArray> expand(String body) {
-    return attempt(
-            () ->
-                JsonLd.expand(JsonDocument.of(IoUtils.stringToStream(body)))
-                    .loader((context, _) -> loadSchemaOrgContext(context))
-                    .get())
+    return attempt(() ->
+            JsonLd.expand(JsonDocument.of(IoUtils.stringToStream(body)))
+                .loader((context, _) -> loadSchemaOrgContext(context))
+                .get())
         .toOptional(
             failure -> LOGGER.debug(EXPANSION_FAILED_MESSAGE, failure.getException().getMessage()));
   }
@@ -109,10 +107,9 @@ final class SchemaOrgReader {
   private static boolean isSchemaOrg(URI context) {
     var withSlash = context.toString().endsWith("/") ? context.toString() : context + "/";
     return SCHEMA_ORG_NAMESPACES_BY_PREFERENCE.stream()
-        .anyMatch(
-            namespace ->
-                namespace.equals(withSlash)
-                    || PUBLISHED_CONTEXT_PATHS.stream()
-                        .anyMatch(path -> (namespace + path).equals(context.toString())));
+        .anyMatch(namespace ->
+            namespace.equals(withSlash)
+                || PUBLISHED_CONTEXT_PATHS.stream()
+                    .anyMatch(path -> (namespace + path).equals(context.toString())));
   }
 }

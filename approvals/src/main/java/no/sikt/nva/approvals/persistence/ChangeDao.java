@@ -13,9 +13,8 @@ public sealed interface ChangeDao extends DatabaseEntry
 
   static ChangeDao fromJson(String json) {
     return attempt(() -> JsonUtils.dtoObjectMapper.readValue(json, ChangeDao.class))
-        .orElseThrow(
-            failure ->
-                new IllegalStateException(INVALID_CHANGE.formatted(json), failure.getException()));
+        .orElseThrow(failure ->
+            new IllegalStateException(INVALID_CHANGE.formatted(json), failure.getException()));
   }
 
   SortableIdentifier identifier();

@@ -33,10 +33,9 @@ final class SearchQueryFactory {
   private static ObjectBuilder<Query> freeTextQuery(Query.Builder builder, String freeText) {
     return StringUtils.isBlank(freeText)
         ? builder.matchAll(matchAll -> matchAll)
-        : builder.bool(
-            bool ->
-                bool.must(must -> fuzzyMatchDecidingHits(must, freeText))
-                    .should(should -> exactMatchScoreBonus(should, freeText)));
+        : builder.bool(bool ->
+            bool.must(must -> fuzzyMatchDecidingHits(must, freeText))
+                .should(should -> exactMatchScoreBonus(should, freeText)));
   }
 
   private static ObjectBuilder<Query> fuzzyMatchDecidingHits(
@@ -45,11 +44,10 @@ final class SearchQueryFactory {
   }
 
   private static ObjectBuilder<Query> exactMatchScoreBonus(Query.Builder builder, String freeText) {
-    return builder.constantScore(
-        constantScore ->
-            constantScore
-                .filter(filter -> filter.match(match -> freeTextMatch(match, freeText)))
-                .boost(EXACT_MATCH_BOOST));
+    return builder.constantScore(constantScore ->
+        constantScore
+            .filter(filter -> filter.match(match -> freeTextMatch(match, freeText)))
+            .boost(EXACT_MATCH_BOOST));
   }
 
   private static MatchQuery.Builder freeTextMatch(MatchQuery.Builder match, String freeText) {

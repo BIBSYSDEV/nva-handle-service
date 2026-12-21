@@ -67,22 +67,17 @@ public class SearchClient {
   }
 
   public void createIndex() {
-    attempt(
-            () ->
-                client
-                    .indices()
-                    .create(
-                        new CreateIndexRequest.Builder()
-                            .index(indexName)
-                            .mappings(MAPPINGS)
-                            .build()))
+    attempt(() ->
+            client
+                .indices()
+                .create(
+                    new CreateIndexRequest.Builder().index(indexName).mappings(MAPPINGS).build()))
         .orElse(this::ignoreExistingIndex);
   }
 
   public void deleteIndex() {
-    attempt(
-            () ->
-                client.indices().delete(new DeleteIndexRequest.Builder().index(indexName).build()))
+    attempt(() ->
+            client.indices().delete(new DeleteIndexRequest.Builder().index(indexName).build()))
         .orElseThrow(this::deletionException);
   }
 
@@ -166,12 +161,9 @@ public class SearchClient {
             .size(query.size())
             .sort(sort -> sort.field(field -> field.field(SCORE).order(SortOrder.Desc)))
             .sort(sort -> sort.field(field -> field.field(IDENTIFIER).order(SortOrder.Asc)))
-            .query(
-                builder ->
-                    builder.bool(
-                        bool ->
-                            SearchQueryFactory.toBoolQuery(
-                                bool, freeText(query), query.filters())));
+            .query(builder ->
+                builder.bool(bool ->
+                    SearchQueryFactory.toBoolQuery(bool, freeText(query), query.filters())));
     return Optional.ofNullable(query.cursor())
         .map(cursor -> request.searchAfter(SearchCursor.toSortValues(cursor)))
         .orElse(request)
@@ -198,22 +190,19 @@ public class SearchClient {
         .index(indexName)
         .operations(
             approvalIdentifiers.stream()
-                .map(
-                    approvalIdentifier ->
-                        new BulkOperation.Builder()
-                            .delete(
-                                operation ->
-                                    operation.index(indexName).id(approvalIdentifier.toString()))
-                            .build())
+                .map(approvalIdentifier ->
+                    new BulkOperation.Builder()
+                        .delete(operation ->
+                            operation.index(indexName).id(approvalIdentifier.toString()))
+                        .build())
                 .toList())
         .build();
   }
 
   private BulkOperation toBulkOperation(IndexDocument document) {
     return new BulkOperation.Builder()
-        .index(
-            operation ->
-                operation.index(indexName).id(document.identifier().toString()).document(document))
+        .index(operation ->
+            operation.index(indexName).id(document.identifier().toString()).document(document))
         .build();
   }
 }

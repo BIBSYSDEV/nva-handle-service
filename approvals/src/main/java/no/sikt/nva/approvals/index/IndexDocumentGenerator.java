@@ -40,10 +40,9 @@ public class IndexDocumentGenerator {
     var document =
         contentBody(snapshot)
             .flatMap(SourceDocument::parse)
-            .orElseThrow(
-                () ->
-                    new IndexDocumentGeneratorException(
-                        NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
+            .orElseThrow(() ->
+                new IndexDocumentGeneratorException(
+                    NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
     var mapping = sourceMappingResolver.resolve(approval.customerIdentifier(), snapshot.source());
     if (mapping.isPresent()) {
       return framedIndexDocument(snapshot, document, mapping.get(), approval);

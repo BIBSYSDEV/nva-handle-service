@@ -64,12 +64,11 @@ public final class RequestUtils {
   }
 
   public static SortableIdentifier getCursor(RequestInfo requestInfo) throws BadRequestException {
-    return attempt(
-            () ->
-                requestInfo
-                    .getQueryParameterOpt(CURSOR_QUERY_PARAMETER)
-                    .map(SortableIdentifier::new)
-                    .orElse(null))
+    return attempt(() ->
+            requestInfo
+                .getQueryParameterOpt(CURSOR_QUERY_PARAMETER)
+                .map(SortableIdentifier::new)
+                .orElse(null))
         .orElseThrow(failure -> badRequest(INVALID_CURSOR_MESSAGE, CURSOR_QUERY_PARAMETER));
   }
 

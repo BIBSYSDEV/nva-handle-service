@@ -61,10 +61,9 @@ public class FakeApprovalService implements ApprovalService {
     throwExceptionIfConfigured();
     getApprovalByIdentifier(approvalId)
         .filter(approval -> !expectedVersion.equals(approval.version()))
-        .ifPresent(
-            approval -> {
-              throw new ApprovalModifiedException(approvalId);
-            });
+        .ifPresent(approval -> {
+          throw new ApprovalModifiedException(approvalId);
+        });
     return randomApproval(approvalId, randomUri());
   }
 

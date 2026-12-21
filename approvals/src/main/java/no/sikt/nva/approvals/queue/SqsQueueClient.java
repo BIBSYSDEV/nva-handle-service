@@ -53,10 +53,9 @@ public final class SqsQueueClient implements QueueClient {
       Collection<? extends JsonSerializable> messages) {
     var allMessages = List.<JsonSerializable>copyOf(messages);
     return IntStream.range(0, (allMessages.size() + BATCH_SIZE - 1) / BATCH_SIZE)
-        .mapToObj(
-            batch ->
-                allMessages.subList(
-                    batch * BATCH_SIZE, Math.min((batch + 1) * BATCH_SIZE, allMessages.size())));
+        .mapToObj(batch ->
+            allMessages.subList(
+                batch * BATCH_SIZE, Math.min((batch + 1) * BATCH_SIZE, allMessages.size())));
   }
 
   private void sendBatch(List<JsonSerializable> messages, String queueUrl) {

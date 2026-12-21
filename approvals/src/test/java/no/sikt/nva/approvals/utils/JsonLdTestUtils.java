@@ -45,11 +45,10 @@ public final class JsonLdTestUtils {
     JsonLd.toRdf(JsonDocument.of(new StringReader(document)))
         .context(fetchServedContext())
         .loader(JsonLdTestUtils::loadServedContext)
-        .provide(
-            (subject, predicate, object, datatype, language, direction, graph) -> {
-              triples.add(new Triple(subject, predicate, object, datatype));
-              return null;
-            });
+        .provide((subject, predicate, object, datatype, language, direction, graph) -> {
+          triples.add(new Triple(subject, predicate, object, datatype));
+          return null;
+        });
     return List.copyOf(triples);
   }
 

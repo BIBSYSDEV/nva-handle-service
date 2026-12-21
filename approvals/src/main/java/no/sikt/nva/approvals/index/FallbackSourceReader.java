@@ -43,9 +43,8 @@ final class FallbackSourceReader {
   private Optional<String> titleByPropertyName() {
     var textProperties = topLevelTextProperties();
     return TITLE_PROPERTIES_BY_PRIORITY.stream()
-        .flatMap(
-            isTitleProperty ->
-                textProperties.stream().filter(property -> isTitleProperty.test(property.getKey())))
+        .flatMap(isTitleProperty ->
+            textProperties.stream().filter(property -> isTitleProperty.test(property.getKey())))
         .map(Entry::getValue)
         .findFirst();
   }
