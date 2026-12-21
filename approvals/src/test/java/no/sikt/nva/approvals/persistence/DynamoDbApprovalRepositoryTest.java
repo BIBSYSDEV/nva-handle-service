@@ -1371,9 +1371,8 @@ class DynamoDbApprovalRepositoryTest {
         .filter(item -> databaseIdentifier.equals(item.get(SK0).s()))
         .findFirst()
         .map(item -> EnhancedDocument.fromAttributeValueMap(item).toJson())
-        .map(
-            json ->
-                attempt(() -> JsonUtils.dtoObjectMapper.readValue(json, SourceSnapshotDao.class)))
+        .map(json ->
+            attempt(() -> JsonUtils.dtoObjectMapper.readValue(json, SourceSnapshotDao.class)))
         .orElseThrow()
         .orElseThrow();
   }
@@ -1408,10 +1407,9 @@ class DynamoDbApprovalRepositoryTest {
   }
 
   private static DatabaseEntry toDatabaseEntry(Map<String, AttributeValue> item) {
-    return attempt(
-            () ->
-                JsonUtils.dtoObjectMapper.readValue(
-                    EnhancedDocument.fromAttributeValueMap(item).toJson(), DatabaseEntry.class))
+    return attempt(() ->
+            JsonUtils.dtoObjectMapper.readValue(
+                EnhancedDocument.fromAttributeValueMap(item).toJson(), DatabaseEntry.class))
         .orElseThrow();
   }
 

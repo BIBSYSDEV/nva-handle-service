@@ -52,13 +52,12 @@ public class UniqueIdentifiersValidator
       Collection<Integer> duplicateIndexes, ConstraintValidatorContext context) {
     var messageTemplate = context.getDefaultConstraintMessageTemplate();
     context.disableDefaultConstraintViolation();
-    duplicateIndexes.forEach(
-        index ->
-            context
-                .buildConstraintViolationWithTemplate(messageTemplate)
-                .addBeanNode()
-                .inIterable()
-                .atIndex(index)
-                .addConstraintViolation());
+    duplicateIndexes.forEach(index ->
+        context
+            .buildConstraintViolationWithTemplate(messageTemplate)
+            .addBeanNode()
+            .inIterable()
+            .atIndex(index)
+            .addConstraintViolation());
   }
 }

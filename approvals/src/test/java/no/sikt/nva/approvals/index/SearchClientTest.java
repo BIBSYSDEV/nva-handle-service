@@ -556,15 +556,12 @@ class SearchClientTest {
   private static void createIndexRejectingIdentifier(String indexName) throws IOException {
     openSearchClient
         .indices()
-        .create(
-            request ->
-                request
-                    .index(indexName)
-                    .mappings(
-                        mappings ->
-                            mappings.properties(
-                                IDENTIFIER_FIELD,
-                                property -> property.integer(integer -> integer))));
+        .create(request ->
+            request
+                .index(indexName)
+                .mappings(mappings ->
+                    mappings.properties(
+                        IDENTIFIER_FIELD, property -> property.integer(integer -> integer))));
   }
 
   private static boolean indexExists(String indexName) throws IOException {

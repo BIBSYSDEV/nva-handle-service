@@ -144,10 +144,9 @@ class ApprovalSearchResponseTest {
         .took(1)
         .timedOut(false)
         .shards(shards -> shards.total(1).successful(1).failed(0))
-        .hits(
-            hits ->
-                hits.total(total -> total.value(totalHits).relation(TotalHitsRelation.Eq))
-                    .hits(documents.stream().map(ApprovalSearchResponseTest::hit).toList()))
+        .hits(hits ->
+            hits.total(total -> total.value(totalHits).relation(TotalHitsRelation.Eq))
+                .hits(documents.stream().map(ApprovalSearchResponseTest::hit).toList()))
         .build();
   }
 

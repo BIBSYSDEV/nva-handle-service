@@ -45,11 +45,10 @@ final class SourceFramer {
   }
 
   static <T extends JsonNode> T withSingleTexts(T framed) {
-    TEXT_FIELDS.forEach(
-        field ->
-            framed.findParents(field).stream()
-                .map(ObjectNode.class::cast)
-                .forEach(parent -> parent.set(field, singleText(parent.get(field)))));
+    TEXT_FIELDS.forEach(field ->
+        framed.findParents(field).stream()
+            .map(ObjectNode.class::cast)
+            .forEach(parent -> parent.set(field, singleText(parent.get(field)))));
     return framed;
   }
 

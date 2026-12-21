@@ -18,10 +18,9 @@ public sealed interface CreateSnapshotMessage extends JsonSerializable
 
   static CreateSnapshotMessage fromString(String value) {
     return attempt(() -> JsonUtils.dtoObjectMapper.readValue(value, CreateSnapshotMessage.class))
-        .orElseThrow(
-            failure ->
-                new IllegalArgumentException(
-                    PARSE_ERROR_MESSAGE.formatted(value), failure.getException()));
+        .orElseThrow(failure ->
+            new IllegalArgumentException(
+                PARSE_ERROR_MESSAGE.formatted(value), failure.getException()));
   }
 
   CreateSnapshotRequest toCreateSnapshotRequest();

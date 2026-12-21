@@ -42,11 +42,10 @@ abstract class FetchVersionedDocumentHandler extends ApiGatewayHandler<Void, Str
         documents
             .find(version)
             .orElseThrow(() -> new NotFoundException(VERSION_NOT_FOUND_MESSAGE.formatted(version)));
-    addAdditionalHeaders(
-        () ->
-            Map.of(
-                CONTENT_LOCATION_HEADER,
-                UriConstants.version(apiHost, documentPath, version).toString()));
+    addAdditionalHeaders(() ->
+        Map.of(
+            CONTENT_LOCATION_HEADER,
+            UriConstants.version(apiHost, documentPath, version).toString()));
     return document;
   }
 

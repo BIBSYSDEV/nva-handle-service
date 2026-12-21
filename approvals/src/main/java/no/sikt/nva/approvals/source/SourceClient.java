@@ -172,10 +172,8 @@ public class SourceClient {
         .map(String::strip)
         .filter(StringUtils::isNotBlank)
         .filter(SourceClient::hasNoControlCharacters)
-        .orElseThrow(
-            () ->
-                new SourceClientException(
-                    INVALID_BEARER_TOKEN_MESSAGE.formatted(bearerToken.key())));
+        .orElseThrow(() ->
+            new SourceClientException(INVALID_BEARER_TOKEN_MESSAGE.formatted(bearerToken.key())));
   }
 
   private static boolean hasNoControlCharacters(String token) {

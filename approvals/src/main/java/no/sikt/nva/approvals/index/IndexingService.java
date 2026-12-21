@@ -86,10 +86,9 @@ public class IndexingService {
   public IndexingResult index(Collection<UUID> approvalIdentifiers) {
     var withoutContent =
         approvalIdentifiers.stream()
-            .map(
-                approvalIdentifier ->
-                    attempt(() -> changeRepository.findLatestSnapshot(approvalIdentifier))
-                        .orElse(failure -> Optional.<SourceSnapshot>empty()))
+            .map(approvalIdentifier ->
+                attempt(() -> changeRepository.findLatestSnapshot(approvalIdentifier))
+                    .orElse(failure -> Optional.<SourceSnapshot>empty()))
             .flatMap(Optional::stream)
             .filter(snapshot -> snapshot.fetchedContent().isEmpty())
             .toList();
@@ -114,13 +113,12 @@ public class IndexingService {
     return sourceViewRepository
         .find(snapshot.approvalIdentifier())
         .filter(stored -> nonNull(stored.view()))
-        .map(
-            stored ->
-                new SourceViewUpdate(
-                    snapshot.approvalIdentifier(),
-                    snapshot.identifier(),
-                    stored.viewVersion(),
-                    stored.view()))
+        .map(stored ->
+            new SourceViewUpdate(
+                snapshot.approvalIdentifier(),
+                snapshot.identifier(),
+                stored.viewVersion(),
+                stored.view()))
         .map(this::markStoredViewRemoved)
         .orElse(true);
   }
@@ -164,9 +162,8 @@ public class IndexingService {
   }
 
   private static Set<UUID> skipFailedUnlisting(Set<UUID> approvalIdentifiers, Exception exception) {
-    approvalIdentifiers.forEach(
-        approvalIdentifier ->
-            LOGGER.error(UNLISTING_FAILED_MESSAGE, approvalIdentifier, exception));
+    approvalIdentifiers.forEach(approvalIdentifier ->
+        LOGGER.error(UNLISTING_FAILED_MESSAGE, approvalIdentifier, exception));
     return Set.of();
   }
 

@@ -136,9 +136,8 @@ class SearchContextTriplesTest {
         .took(1)
         .timedOut(false)
         .shards(shards -> shards.total(1).successful(1).failed(0))
-        .hits(
-            hits ->
-                hits.total(total -> total.value(0).relation(TotalHitsRelation.Eq)).hits(List.of()))
+        .hits(hits ->
+            hits.total(total -> total.value(0).relation(TotalHitsRelation.Eq)).hits(List.of()))
         .build();
   }
 

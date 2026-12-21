@@ -72,10 +72,9 @@ public class SourceViewGenerator {
     var document =
         contentBody(snapshot)
             .flatMap(SourceDocument::parse)
-            .orElseThrow(
-                () ->
-                    new SourceViewGeneratorException(
-                        NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
+            .orElseThrow(() ->
+                new SourceViewGeneratorException(
+                    NOT_JSON_OBJECT_MESSAGE.formatted(snapshot.approvalIdentifier())));
     var mapping = sourceMappingResolver.resolve(customerIdentifier, snapshot.source());
     if (mapping.isPresent()) {
       return framedView(snapshot, document, mapping.get());
@@ -103,11 +102,10 @@ public class SourceViewGenerator {
         .map(SourceViewGenerator::withProjectManagersAmongParticipants)
         .map(SourceViewGenerator::withAgentIdentifiers)
         .map(view -> JsonUtils.dtoObjectMapper.treeToValue(view, SourceView.class))
-        .orElseThrow(
-            failure ->
-                new SourceViewGeneratorException(
-                    FRAMING_FAILED_MESSAGE.formatted(snapshot.approvalIdentifier()),
-                    failure.getException()));
+        .orElseThrow(failure ->
+            new SourceViewGeneratorException(
+                FRAMING_FAILED_MESSAGE.formatted(snapshot.approvalIdentifier()),
+                failure.getException()));
   }
 
   private static ObjectNode withProjectAtTopLevel(ObjectNode view) {

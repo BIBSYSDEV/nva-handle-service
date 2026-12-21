@@ -113,10 +113,9 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
     var approval = revision.approval();
     var storedApprovalDao =
         fetchApprovalItem(approval.identifier())
-            .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        APPROVAL_NOT_FOUND_MESSAGE.formatted(approval.identifier())));
+            .orElseThrow(() ->
+                new IllegalStateException(
+                    APPROVAL_NOT_FOUND_MESSAGE.formatted(approval.identifier())));
     var storedIdentifiers =
         fetchRevision(storedApprovalDao, expectedRevision).approval().namedIdentifiers();
     var originalCreatedDate = storedApprovalDao.createdDate();
@@ -143,10 +142,9 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
     var approval = revision.approval();
     var storedApprovalDao =
         fetchApprovalItem(approval.identifier())
-            .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        APPROVAL_NOT_FOUND_MESSAGE.formatted(approval.identifier())));
+            .orElseThrow(() ->
+                new IllegalStateException(
+                    APPROVAL_NOT_FOUND_MESSAGE.formatted(approval.identifier())));
     var originalCreatedDate = storedApprovalDao.createdDate();
     var approvalDao = ApprovalDao.fromApprovalRevision(revision, originalCreatedDate);
     var handleDao = HandleDao.fromHandle(approval.handle(), originalCreatedDate);
@@ -228,10 +226,9 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
 
   private static <T> List<List<T>> splitToChunks(List<T> list, int chunkSize) {
     return IntStream.range(0, (list.size() + chunkSize - 1) / chunkSize)
-        .mapToObj(
-            chunkIndex ->
-                list.subList(
-                    chunkIndex * chunkSize, Math.min((chunkIndex + 1) * chunkSize, list.size())))
+        .mapToObj(chunkIndex ->
+            list.subList(
+                chunkIndex * chunkSize, Math.min((chunkIndex + 1) * chunkSize, list.size())))
         .toList();
   }
 
@@ -357,15 +354,14 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
       return;
     }
     IntStream.range(0, chunks.size())
-        .forEach(
-            chunkIndex ->
-                sendTransaction(
-                    approvalDao,
-                    handleDao,
-                    revisionDao,
-                    chunks.get(chunkIndex),
-                    expectedRevision,
-                    chunkIndex == FIRST_CHUNK));
+        .forEach(chunkIndex ->
+            sendTransaction(
+                approvalDao,
+                handleDao,
+                revisionDao,
+                chunks.get(chunkIndex),
+                expectedRevision,
+                chunkIndex == FIRST_CHUNK));
   }
 
   private void sendTransaction(
@@ -423,10 +419,8 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
         .map(ChangeDao::fromJson)
         .map(ApprovalRevisionDao.class::cast)
         .map(ApprovalRevisionDao::toChange)
-        .orElseThrow(
-            () ->
-                new IllegalStateException(
-                    REVISION_NOT_FOUND_MESSAGE.formatted(revisionIdentifier)));
+        .orElseThrow(() ->
+            new IllegalStateException(REVISION_NOT_FOUND_MESSAGE.formatted(revisionIdentifier)));
   }
 
   private Optional<EnhancedDocument> fetchItem(String partitionKey, String sortKey) {
@@ -457,10 +451,9 @@ public class DynamoDbApprovalRepository implements ApprovalRepository {
   private List<EnhancedDocument> createIdentifierDocuments(
       Approval approval, ApprovalDao approvalDao, HandleDao handleDao, Instant createdDate) {
     return approval.namedIdentifiers().stream()
-        .map(
-            namedIdentifier ->
-                IdentifierDao.fromIdentifier(namedIdentifier, createdDate)
-                    .toEnhancedDocument(approvalDao, handleDao))
+        .map(namedIdentifier ->
+            IdentifierDao.fromIdentifier(namedIdentifier, createdDate)
+                .toEnhancedDocument(approvalDao, handleDao))
         .toList();
   }
 

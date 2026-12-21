@@ -99,7 +99,7 @@ public class HandleDatabase {
 
       try (ResultSet existingResult = preparedStatementCheckUrl.executeQuery()) {
         while (existingResult.next()) {
-          String existingHandleString = existingResult.getString(1);
+          var existingHandleString = existingResult.getString(1);
           if (existingHandleString.startsWith(prefix)) {
             return Optional.of(
                 UriWrapper.fromUri(handleBaseUri).addChild(existingHandleString).getUri());
